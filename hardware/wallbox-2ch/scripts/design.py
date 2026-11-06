@@ -32,16 +32,16 @@ COMPONENTS = [
     Component("J1", "Connector:Screw_Terminal_01x02",
               "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal", "AC IN (L,N)"),
     Component("J2", "Connector:Screw_Terminal_01x03",
-              "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal", "LAMP (L1,L2,N)"),
+              "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal", "LAMP (N,L1,L2)"),
     Component("F1", "Device:Fuse", "Fuse:Fuseholder_TR5_Littelfuse_No560_No460", "500mA T"),
     Component("RV1", "Device:Varistor", "Varistor:RV_Disc_D7mm_W3.4mm_P5mm", "07D471K"),
     Component("PS1", "Converter_ACDC:HLK-PM01", "Converter_ACDC:Converter_ACDC_Hi-Link_HLK-PMxx", "HLK-PM01"),
-    Component("C1", "Device:C_Polarized", "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm", "470uF 10V"),
+    Component("C1", "Device:C_Polarized", "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm", "470uF 10V"),
     Component("U1", "wallbox:NodeMCU_v2", "wallbox:NodeMCU_v2_Amica", "NodeMCU v2"),
     Component("K1", "Relay:SANYOU_SRD_Form_C", RELAY_FP, "SRD-05VDC-SL-C"),
     Component("K2", "Relay:SANYOU_SRD_Form_C", RELAY_FP, "SRD-05VDC-SL-C"),
-    Component("Q1", "Transistor_BJT:S8050", "Package_TO_SOT_THT:TO-92_Inline", "S8050"),
-    Component("Q2", "Transistor_BJT:S8050", "Package_TO_SOT_THT:TO-92_Inline", "S8050"),
+    Component("Q1", "Transistor_BJT:S8050", "Package_TO_SOT_THT:TO-92_Inline_Wide", "S8050"),
+    Component("Q2", "Transistor_BJT:S8050", "Package_TO_SOT_THT:TO-92_Inline_Wide", "S8050"),
     Component("D1", "Diode:1N4007", "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal", "1N4007"),
     Component("D2", "Diode:1N4007", "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal", "1N4007"),
     Component("R1", "Device:R", R_FP, "1k"),
@@ -59,16 +59,16 @@ COMPONENTS = [
 U1_PIN_NAMES = ["A0", "RSV", "RSV", "SD3", "SD2", "SD1", "CMD", "SD0", "CLK", "GND", "3V3", "EN", "RST", "GND", "VIN",
                 "D0", "D1", "D2", "D3", "D4", "3V3", "GND", "D5", "D6", "D7", "D8", "RX", "TX", "GND", "3V3"]
 U1_GND = ["10", "14", "22", "29"]
-U1_3V3 = ["11", "21", "30"]
+U1_3V3 = ["30"]  # pins 11/21 are the same rail inside the module; left unconnected to keep routing planar
 U1_VIN = "15"
 U1_D1, U1_D2, U1_D3, U1_D5, U1_D6, U1_D7 = "17", "18", "19", "23", "24", "25"
 
 NETS = {
     "AC_L":   [("J1", "1"), ("F1", "1"), ("K1", COM), ("K2", COM)],
     "AC_L_F": [("F1", "2"), ("RV1", "1"), ("PS1", PS_L)],
-    "AC_N":   [("J1", "2"), ("J2", "3"), ("RV1", "2"), ("PS1", PS_N)],
-    "LAMP1":  [("K1", NO), ("J2", "1")],
-    "LAMP2":  [("K2", NO), ("J2", "2")],
+    "AC_N":   [("J1", "2"), ("J2", "1"), ("RV1", "2"), ("PS1", PS_N)],
+    "LAMP1":  [("K1", NO), ("J2", "2")],
+    "LAMP2":  [("K2", NO), ("J2", "3")],
     "+5V": [("PS1", PS_VPOS), ("C1", "1"), ("U1", U1_VIN), ("K1", COIL_B), ("K2", COIL_B),
             ("D1", D_K), ("D2", D_K), ("J4", "1")],
     "GND": [("PS1", PS_VNEG), ("C1", "2")] + [("U1", p) for p in U1_GND]

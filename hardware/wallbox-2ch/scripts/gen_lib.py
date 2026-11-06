@@ -60,13 +60,14 @@ x0, x1 = ROW_DX / 2 - 13.0, ROW_DX / 2 + 13.0          # 26 mm wide module
 y0, y1 = (N - 1) * PITCH / 2 - 24.0, (N - 1) * PITCH / 2 + 24.0  # 48 mm long module
 c = 0.25
 fp = f"""(footprint "NodeMCU_v2_Amica" (version 20251024) (generator "wallbox_gen_lib") (layer "F.Cu")
-  (descr "NodeMCU v2 Amica (ESP8266) 26x48mm, 2x15 pins, 0.9in row spacing, socketed")
+  (descr "NodeMCU v2 Amica (ESP8266) 26x48mm, 2x15 pins, 0.9in row spacing, on 2x 1x15 female sockets; courtyard = sockets, module body (silk/fab) sits ~8.5 mm above the board")
   (attr through_hole)
   (property "Reference" "REF**" (at {ROW_DX / 2:.2f} {y0 - 1.5:.2f} 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
   (property "Value" "NodeMCU_v2_Amica" (at {ROW_DX / 2:.2f} {y1 + 1.5:.2f} 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
   (fp_rect (start {x0:.2f} {y0:.2f}) (end {x1:.2f} {y1:.2f}) (stroke (width 0.12) (type solid)) (fill no) (layer "F.SilkS"))
   (fp_rect (start {x0:.2f} {y0:.2f}) (end {x1:.2f} {y1:.2f}) (stroke (width 0.1) (type solid)) (fill no) (layer "F.Fab"))
-  (fp_rect (start {x0 - c:.2f} {y0 - c:.2f}) (end {x1 + c:.2f} {y1 + c:.2f}) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd"))
+  (fp_rect (start {-1.27 - c:.2f} {-1.27 - c:.2f}) (end {1.27 + c:.2f} {(N - 1) * PITCH + 1.27 + c:.2f}) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd"))
+  (fp_rect (start {ROW_DX - 1.27 - c:.2f} {-1.27 - c:.2f}) (end {ROW_DX + 1.27 + c:.2f} {(N - 1) * PITCH + 1.27 + c:.2f}) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd"))
   (fp_text user "ANTENNA" (at {ROW_DX / 2:.2f} {y0 + 3:.2f} 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
   (fp_text user "USB" (at {ROW_DX / 2:.2f} {y1 - 2:.2f} 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
 {chr(10).join(pads)}

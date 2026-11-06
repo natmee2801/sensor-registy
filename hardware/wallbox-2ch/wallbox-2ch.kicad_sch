@@ -3424,7 +3424,7 @@
 				)
 			)
 		)
-		(property "Value" "LAMP (L1,L2,N)"
+		(property "Value" "LAMP (N,L1,L2)"
 			(at 33.02 111.76 0)
 			(effects
 				(font
@@ -3479,7 +3479,7 @@
 		)
 		(uuid "3a47fb6d-a4f9-52f6-8788-6028d35704f6")
 	)
-	(label "LAMP1"
+	(label "AC_N"
 		(at 22.86 99.06 180)
 		(effects
 			(font
@@ -3500,7 +3500,7 @@
 		)
 		(uuid "e6c0f27c-de34-52e4-a89b-eb6e71eea361")
 	)
-	(label "LAMP2"
+	(label "LAMP1"
 		(at 22.86 101.60 180)
 		(effects
 			(font
@@ -3521,7 +3521,7 @@
 		)
 		(uuid "31287d2c-a30d-5a38-afcb-791c01654fff")
 	)
-	(label "AC_N"
+	(label "LAMP2"
 		(at 22.86 104.14 180)
 		(effects
 			(font
@@ -3904,7 +3904,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm"
+		(property "Footprint" "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm"
 			(at 157.48 60.96 0)
 			(hide yes)
 			(effects
@@ -4178,26 +4178,9 @@
 		)
 		(uuid "492b4ec5-1144-5efa-b74e-6d1443685131")
 	)
-	(wire
-		(pts
-			(xy 266.70 119.38)
-			(xy 264.16 119.38)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "fabd728e-f3a4-5991-b6d7-36b133d0f6c1")
-	)
-	(label "+3V3"
-		(at 264.16 119.38 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "62943fcc-2e90-5ad4-ab2c-8a77d9c6d91c")
+	(no_connect
+		(at 266.70 119.38)
+		(uuid "d24c646b-4dce-50f4-a6af-48aaa0549b4d")
 	)
 	(no_connect
 		(at 266.70 121.92)
@@ -4320,26 +4303,9 @@
 		(at 297.18 104.14)
 		(uuid "f41a023c-04d7-592b-82fc-50591d7ea44b")
 	)
-	(wire
-		(pts
-			(xy 297.18 106.68)
-			(xy 299.72 106.68)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ad69d80e-e3b8-5585-88ae-0d5219fef05b")
-	)
-	(label "+3V3"
-		(at 299.72 106.68 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "e4a41542-f6b2-5c49-9be2-19cffdf979a3")
+	(no_connect
+		(at 297.18 106.68)
+		(uuid "3faef565-be33-5e6f-9933-ad85344db480")
 	)
 	(wire
 		(pts
@@ -4814,7 +4780,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
+		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline_Wide"
 			(at 76.20 182.88 0)
 			(hide yes)
 			(effects
@@ -4938,7 +4904,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
+		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline_Wide"
 			(at 165.10 182.88 0)
 			(hide yes)
 			(effects
