@@ -1,0 +1,78 @@
+"""Generate the project library: NodeMCU v2 symbol + footprint.
+
+Run from hardware/wallbox-2ch: $KPY -I scripts/gen_lib.py
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from design import U1_PIN_NAMES
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FONT = "(effects (font (size 1.27 1.27)))"
+HIDE = "(effects (font (size 1.27 1.27)) (hide yes))"
+
+# --- symbol: pins 1-15 left (top->bottom), 16-30 right (top->bottom), all passive
+W, PITCH = 12.7, 2.54
+top = 7 * PITCH  # pin 1 / 16 y
+pins = []
+for i, name in enumerate(U1_PIN_NAMES):
+    n = i + 1
+    row = i % 15
+    y = top - row * PITCH
+    if n <= 15:
+        x, ang = -W - 2.54, 0
+    else:
+        x, ang = W + 2.54, 180
+    pins.append(f'      (pin passive line (at {x:.2f} {y:.2f} {ang}) (length 2.54)\n'
+                f'        (name "{name}" {FONT}) (number "{n}" {FONT}))')
+body_h = top + PITCH
+sym = f"""(kicad_symbol_lib (version 20251024) (generator "wallbox_gen_lib")
+  (symbol "NodeMCU_v2" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)
+    (property "Reference" "U" (at 0 {body_h + 2.54:.2f} 0) {FONT})
+    (property "Value" "NodeMCU_v2" (at 0 {-body_h - 2.54:.2f} 0) {FONT})
+    (property "Footprint" "wallbox:NodeMCU_v2_Amica" (at 0 0 0) {HIDE})
+    (property "Datasheet" "" (at 0 0 0) {HIDE})
+    (property "Description" "NodeMCU v2 (Amica, ESP8266) devkit, 0.9in row spacing, plugs into 2x 1x15 sockets" (at 0 0 0) {HIDE})
+    (symbol "NodeMCU_v2_0_1"
+      (rectangle (start {-W:.2f} {body_h:.2f}) (end {W:.2f} {-body_h:.2f}) (stroke (width 0.254) (type default)) (fill (type background)))
+    )
+    (symbol "NodeMCU_v2_1_1"
+{chr(10).join(pins)}
+    )
+  )
+)
+"""
+with open(os.path.join(ROOT, "lib", "wallbox.kicad_sym"), "w", encoding="utf8", newline="\n") as f:
+    f.write(sym)
+
+# --- footprint: two 1x15 rows 22.86 mm apart, antenna toward -y
+ROW_DX, N = 22.86, 15
+pads = []
+for i in range(30):
+    n = i + 1
+    x = 0 if n <= 15 else ROW_DX
+    y = (i % 15) * PITCH
+    shape = "rect" if n == 1 else "circle"
+    pads.append(f'  (pad "{n}" thru_hole {shape} (at {x:.2f} {y:.2f}) (size 1.7 1.7) (drill 1.0) '
+                f'(layers "*.Cu" "*.Mask"))')
+x0, x1 = ROW_DX / 2 - 13.0, ROW_DX / 2 + 13.0          # 26 mm wide module
+y0, y1 = (N - 1) * PITCH / 2 - 24.0, (N - 1) * PITCH / 2 + 24.0  # 48 mm long module
+c = 0.25
+fp = f"""(footprint "NodeMCU_v2_Amica" (version 20251024) (generator "wallbox_gen_lib") (layer "F.Cu")
+  (descr "NodeMCU v2 Amica (ESP8266) 26x48mm, 2x15 pins, 0.9in row spacing, socketed")
+  (attr through_hole)
+  (property "Reference" "REF**" (at {ROW_DX / 2:.2f} {y0 - 1.5:.2f} 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+  (property "Value" "NodeMCU_v2_Amica" (at {ROW_DX / 2:.2f} {y1 + 1.5:.2f} 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+  (fp_rect (start {x0:.2f} {y0:.2f}) (end {x1:.2f} {y1:.2f}) (stroke (width 0.12) (type solid)) (fill no) (layer "F.SilkS"))
+  (fp_rect (start {x0:.2f} {y0:.2f}) (end {x1:.2f} {y1:.2f}) (stroke (width 0.1) (type solid)) (fill no) (layer "F.Fab"))
+  (fp_rect (start {x0 - c:.2f} {y0 - c:.2f}) (end {x1 + c:.2f} {y1 + c:.2f}) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd"))
+  (fp_text user "ANTENNA" (at {ROW_DX / 2:.2f} {y0 + 3:.2f} 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+  (fp_text user "USB" (at {ROW_DX / 2:.2f} {y1 - 2:.2f} 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+{chr(10).join(pads)}
+)
+"""
+os.makedirs(os.path.join(ROOT, "lib", "wallbox.pretty"), exist_ok=True)
+with open(os.path.join(ROOT, "lib", "wallbox.pretty", "NodeMCU_v2_Amica.kicad_mod"), "w", encoding="utf8", newline="\n") as f:
+    f.write(fp)
+print("lib written")
