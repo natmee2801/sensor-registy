@@ -6412,7 +6412,7 @@
 				)
 			)
 		)
-		(property "Value" "OLED (GND,VCC,SCL,SDA)"
+		(property "Value" "OLED 0.96 (GND,VCC,SCL,SDA)"
 			(at 363.22 137.16 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6422,7 +6422,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
+		(property "Footprint" "wallbox:OLED_SSD1306_0.96_I2C_Socket"
 			(at 360.68 127 0)
 			(hide yes)
 			(show_name no)

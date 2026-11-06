@@ -76,6 +76,31 @@ fp = f"""(footprint "NodeMCU_v2_Amica" (version 20251024) (generator "wallbox_ge
 os.makedirs(os.path.join(ROOT, "lib", "wallbox.pretty"), exist_ok=True)
 with open(os.path.join(ROOT, "lib", "wallbox.pretty", "NodeMCU_v2_Amica.kicad_mod"), "w", encoding="utf8", newline="\n") as f:
     f.write(fp)
+# --- footprint: 0.96" SSD1306 I2C OLED module plugged into a 1x4 female header, face up.
+# Module PCB 27.3 x 27.8 mm, header along its top edge (1.5 mm in), pins GND VCC SCL SDA.
+# Courtyard covers the whole module so nothing tall is placed underneath it.
+OPAD = []
+for i, name in enumerate(("GND", "VCC", "SCL", "SDA")):
+    shape = "rect" if i == 0 else "circle"
+    OPAD.append(f'  (pad "{i + 1}" thru_hole {shape} (at {i * PITCH:.2f} 0) (size 1.7 1.7) (drill 1.0) (layers "*.Cu" "*.Mask"))')
+cx = 1.5 * PITCH
+mx0, mx1, my0, my1 = cx - 13.65, cx + 13.65, -1.5, 26.3
+oled = f"""(footprint "OLED_SSD1306_0.96_I2C_Socket" (version 20251024) (generator "wallbox_gen_lib") (layer "F.Cu")
+  (descr "0.96in 128x64 SSD1306 I2C OLED module (27.3x27.8 mm) on a 1x4 2.54 mm female header, pin order GND VCC SCL SDA")
+  (attr through_hole)
+  (property "Reference" "REF**" (at {cx:.2f} -3 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+  (property "Value" "OLED_0.96" (at {cx:.2f} {my1 + 1.5:.2f} 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+  (fp_rect (start {mx0:.2f} {my0:.2f}) (end {mx1:.2f} {my1:.2f}) (stroke (width 0.12) (type solid)) (fill no) (layer "F.SilkS"))
+  (fp_rect (start {mx0 + 1:.2f} {my0 + 4.5:.2f}) (end {mx1 - 1:.2f} {my1 - 4:.2f}) (stroke (width 0.12) (type solid)) (fill no) (layer "F.SilkS"))
+  (fp_rect (start {mx0:.2f} {my0:.2f}) (end {mx1:.2f} {my1:.2f}) (stroke (width 0.1) (type solid)) (fill no) (layer "F.Fab"))
+  (fp_rect (start {mx0 - c:.2f} {my0 - c:.2f}) (end {mx1 + c:.2f} {my1 + c:.2f}) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd"))
+  (fp_text user "OLED 0.96" (at {cx:.2f} {(my0 + my1) / 2:.2f} 0) (layer "F.SilkS") (effects (font (size 1.5 1.5) (thickness 0.2))))
+{chr(10).join(OPAD)}
+)
+"""
+with open(os.path.join(ROOT, "lib", "wallbox.pretty", "OLED_SSD1306_0.96_I2C_Socket.kicad_mod"), "w", encoding="utf8", newline="\n") as f:
+    f.write(oled)
+
 # normalise both libraries to the installed KiCad's native format
 import subprocess  # noqa: E402
 KCLI = os.path.join(os.environ["LOCALAPPDATA"], "Programs", "KiCad", "10.0", "bin", "kicad-cli.exe")

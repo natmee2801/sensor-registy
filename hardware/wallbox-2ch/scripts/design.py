@@ -50,7 +50,7 @@ COMPONENTS = [
     Component("R4", "Device:R", R_FP, "10k"),
     Component("R5", "Device:R", R_FP, "4.7k", dnp=True),
     Component("J4", "Connector_Generic:Conn_01x04", HDR4_FP, "VC-02 (5V,GND,TX,RX)"),
-    Component("J5", "Connector_Generic:Conn_01x04", HDR4_FP, "OLED (GND,VCC,SCL,SDA)"),
+    Component("J5", "Connector_Generic:Conn_01x04", "wallbox:OLED_SSD1306_0.96_I2C_Socket", "OLED 0.96 (GND,VCC,SCL,SDA)"),
     Component("H1", "Mechanical:MountingHole", "MountingHole:MountingHole_3.2mm_M3", "M3"),
     Component("H2", "Mechanical:MountingHole", "MountingHole:MountingHole_3.2mm_M3", "M3"),
 ]

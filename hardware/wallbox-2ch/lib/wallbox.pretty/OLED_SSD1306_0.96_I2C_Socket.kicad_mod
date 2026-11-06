@@ -1,0 +1,141 @@
+(footprint "OLED_SSD1306_0.96_I2C_Socket"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "0.96in 128x64 SSD1306 I2C OLED module (27.3x27.8 mm) on a 1x4 2.54 mm female header, pin order GND VCC SCL SDA")
+	(property "Reference" "REF**"
+		(at 3.81 -3 0)
+		(layer "F.SilkS")
+		(uuid "12c6eab6-46cf-4d4e-b886-ef97d7f0b32d")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "OLED_0.96"
+		(at 3.81 27.8 0)
+		(layer "F.Fab")
+		(uuid "6c092d94-5621-4a15-98cf-bfabe30fb25c")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "f0bc3435-1bcf-462e-b2dc-b93ed1c472bd")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "ff90e4ae-80ed-4562-90df-de0e5ed540a8")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -9.84 -1.5)
+		(end 17.46 26.3)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "ea718f91-73d9-4e1b-90e9-30c7839d90d6")
+	)
+	(fp_rect
+		(start -8.84 3)
+		(end 16.46 22.3)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "de0fa3cc-a1b3-480e-9b46-b135072bec4a")
+	)
+	(fp_rect
+		(start -10.09 -1.75)
+		(end 17.71 26.55)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "636b710e-4493-4708-b412-41cdccae6dde")
+	)
+	(fp_rect
+		(start -9.84 -1.5)
+		(end 17.46 26.3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "0242a251-2423-4273-ba68-56956ac8d4cb")
+	)
+	(fp_text user "OLED 0.96"
+		(at 3.81 12.4 0)
+		(layer "F.SilkS")
+		(uuid "c1e3c913-5bac-496c-8fe4-8480a8dc48a4")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.2)
+			)
+		)
+	)
+	(pad "1" thru_hole rect
+		(at 0 0)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "629cb59b-9fd5-408e-aba9-4108144dde8d")
+	)
+	(pad "2" thru_hole circle
+		(at 2.54 0)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "7e5c6563-72dc-472a-bded-7ccc8c29d143")
+	)
+	(pad "3" thru_hole circle
+		(at 5.08 0)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "9e3abbe4-a7ab-4411-a6c8-3dc3c687f560")
+	)
+	(pad "4" thru_hole circle
+		(at 7.62 0)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "a9ea0a71-0eed-4102-a38f-c3b8c1fc4ef2")
+	)
+	(embedded_fonts no)
+)

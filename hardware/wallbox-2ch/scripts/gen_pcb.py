@@ -22,7 +22,7 @@ PCB = os.path.join(ROOT, "wallbox-2ch.kicad_pcb")
 PRO = os.path.join(ROOT, "wallbox-2ch.kicad_pro")
 FPROOT = os.path.join(os.environ["LOCALAPPDATA"], "Programs", "KiCad", "10.0", "share", "kicad", "footprints")
 
-W, H = 105.0, 55.0
+W, H = 136.0, 55.0
 OX, OY = 100.0, 100.0           # board placed at (100,100) in KiCad space
 AC_W, PWR_W, SIG_W = 2.5, 0.8, 0.3
 AC_VIA = (2.0, 1.0)
@@ -40,8 +40,8 @@ PLACE = {
     "Q1": (K1X + 2.3, 46.5, 0), "Q2": (K2X + 2.3, 46.5, 0),
     "R1": (K1X + 14.3, 51.0, 180), "R2": (K2X + 14.3, 51.0, 180),
     "R3": (K1X - 0.7, 44.5, 270), "R4": (K2X - 0.7, 44.5, 270),
-    "C1": (49.5, 33.0, 0), "R5": (88.5, 48.0, 90),
-    "J5": (90.12, 51.5, 270), "J4": (101.62, 51.5, 270),
+    "C1": (49.5, 33.0, 0), "R5": (114.65, 17.0, 0),
+    "J5": (117.19, 22.0, 0), "J4": (101.62, 51.5, 270),  # J5 = OLED module socket, face up
     "H1": (4.0, 47.0, 0), "H2": (4.0, 4.0, 0),
 }
 
@@ -218,17 +218,18 @@ def main():
     # RLY2_IN (bottom): D6 -> x=91 -> y=46 -> R2.1
     r2in = P("R2", "1")
     track("/RLY2_IN", B, [u("24"), (91.0, u("24")[1]), (91.0, 46.0), (55.0, 46.0), r2in], SIG_W)
-    # OLED / VC-02 lanes (top)
-    for pin, lane_x, dest in (("18", None, ("J5", "4")), ("19", None, ("J5", "3")),
-                              ("23", None, ("J4", "4")), ("25", None, ("J4", "3"))):
+    # VC-02 lanes under the module (top)
+    for pin, dest in (("23", ("J4", "4")), ("25", ("J4", "3"))):
         d = P(*dest)
         track(pin_net[("U1", pin)], F, [u(pin), (d[0], u(pin)[1]), d], SIG_W)
-    # SCL pull-up (DNP)
-    r5b, r5a = P("R5", "2"), P("R5", "1")
-    track("/OLED_SCL", F, [r5b, (P("J5", "3")[0], r5b[1])], SIG_W)
-    # 3V3 (bottom): pin 30 -> R5.1 -> J5.2
-    j5v = P("J5", "2")
-    track("/+3V3", B, [u("30"), (u("30")[0], 48.0), r5a, (j5v[0], 48.0), j5v], SIG_W)
+    # OLED socket right of the NodeMCU, header below the SDA/SCL pins: SDA (upper pin) takes
+    # the rightmost socket pin, so the two L-shaped routes never cross. SCL passes R5.2.
+    for pin, dest in (("18", ("J5", "4")), ("19", ("J5", "3"))):
+        d = P(*dest)
+        track(pin_net[("U1", pin)], F, [u(pin), (d[0], u(pin)[1]), d], SIG_W)
+    # 3V3: pin 30 -> under the OLED -> socket VCC -> up to R5.1 (SCL pull-up, DNP)
+    j5v, r5a = P("J5", "2"), P("R5", "1")
+    track("/+3V3", F, [u("30"), (j5v[0], u("30")[1]), j5v, (j5v[0], r5a[1]), r5a], SIG_W)
 
     # --- rule area for the relay creepage exception (used by .kicad_dru)
     def poly_zone(pts, layer_set, name=None, net_name=None, rule_area=False):
@@ -263,7 +264,7 @@ def main():
 
     # --- GND pour, logic region only (AC band excluded by outline; DRU keeps 6 mm)
     # x >= 79.5 starts at y 6.3: no copper under the NodeMCU PCB antenna (module end beyond pin 1)
-    lv = [(0.3, 31.0), (56.0, 31.0), (56.0, 29.5), (79.5, 29.5), (79.5, 6.3), (104.7, 6.3), (104.7, 54.7), (0.3, 54.7)]
+    lv = [(0.3, 31.0), (56.0, 31.0), (56.0, 29.5), (79.5, 29.5), (79.5, 6.3), (104.7, 6.3), (104.7, 0.3), (W - 0.3, 0.3), (W - 0.3, 54.7), (0.3, 54.7)]
     for layer in (F, B):
         ls = pcbnew.LSET()
         ls.AddLayer(layer)
@@ -287,7 +288,6 @@ def main():
     text("N", j2n[0], 10.0, 1.0)
     text("L1", P("J2", "2")[0], 10.0, 1.0)
     text("L2", P("J2", "3")[0], 10.0, 1.0)
-    text("OLED", 86.3, 54.4, 0.8)
     text("VC-02", 97.8, 54.4, 0.8)
     for ref, labels in (("J5", ("G", "3V3", "SCL", "SDA")), ("J4", ("5V", "G", "TX", "RX"))):
         for i, lab in enumerate(labels):
