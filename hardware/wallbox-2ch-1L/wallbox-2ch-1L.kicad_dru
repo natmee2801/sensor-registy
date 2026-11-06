@@ -1,0 +1,22 @@
+(version 1)
+
+# Mains (AC netclass) vs everything that is not mains: 6 mm creepage/clearance.
+(rule "AC to LV creepage"
+  (condition "A.NetClass == 'AC' && B.NetClass != 'AC'")
+  (constraint clearance (min 6mm))
+  (constraint creepage (min 6mm)))
+
+# SRD-05VDC-SL-C: the COM pin sits ~3.6 mm from the coil pins inside the relay.
+# 3 mm is accepted ONLY between relay-area mains copper and the relay's own coil
+# copper: the coil pads themselves and coil stubs lying fully inside the relay
+# courtyard. Everything else (GND pour, diodes, driver tracks) still needs 6 mm.
+# Documented exception: never touch the logic side while mains is connected.
+(rule "SRD coil-contact exception"
+  (condition "A.NetClass == 'AC' && B.NetClass != 'AC' && B.Type != 'Zone' && A.intersectsArea('RLY_EXC') && (B.memberOfFootprint('K1') || B.memberOfFootprint('K2') || B.insideCourtyard('K1') || B.insideCourtyard('K2'))")
+  (constraint clearance (min 3mm))
+  (constraint creepage (min 3mm)))
+
+# 5.08 mm screw terminals: adjacent pads are 2.48 mm apart by construction.
+(rule "terminal block pitch"
+  (condition "A.NetClass == 'AC' && B.NetClass == 'AC' && ((A.intersectsCourtyard('J1') && B.intersectsCourtyard('J1')) || (A.intersectsCourtyard('J2') && B.intersectsCourtyard('J2')))")
+  (constraint clearance (min 2mm)))

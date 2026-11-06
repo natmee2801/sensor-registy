@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "wallbox")(type "KiCad")(uri "${KIPRJMOD}/lib/wallbox.kicad_sym")(options "")(descr "wallbox-2ch-1L project symbols"))
+)
