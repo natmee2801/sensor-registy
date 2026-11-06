@@ -23,6 +23,7 @@ PRO = os.path.join(ROOT, "wallbox-2ch.kicad_pro")
 FPROOT = os.path.join(os.environ["LOCALAPPDATA"], "Programs", "KiCad", "10.0", "share", "kicad", "footprints")
 
 W, H = 136.0, 55.0
+TOP = -11.0                      # extra strip above y=0 that carries the 5x20 fuse holder
 OX, OY = 100.0, 100.0           # board placed at (100,100) in KiCad space
 AC_W, PWR_W, SIG_W = 2.5, 0.8, 0.3
 AC_VIA = (2.0, 1.0)
@@ -34,7 +35,7 @@ AC_STUB = 1.2                     # RV1 / PS1-branch stubs carry no lamp current
 PLACE = {
     "J1": (6.5, 22.0, 90), "J2": (20.67, 6.3, 0),
     "K1": (K1X, KY, 90), "K2": (K2X, KY, 90),
-    "F1": (69.45, 5.0, 270), "RV1": (67.0, 15.5, 180), "PS1": (69.45, 21.3, 270),
+    "F1": (56.6, -5.5, 0), "RV1": (67.0, 15.5, 180), "PS1": (69.45, 21.3, 270),
     "U1": (80.32, 7.0, 0),
     "D1": (K1X - 5.95, 40.5, 0), "D2": (K2X - 5.95, 40.5, 0),
     "Q1": (K1X + 2.3, 46.5, 0), "Q2": (K2X + 2.3, 46.5, 0),
@@ -64,6 +65,8 @@ def schematic_nets():
 
 def main():
     pin_net = schematic_nets()
+    names = set(pin_net.values())
+    NN = lambda n: n if n in names else "/" + n  # noqa: E731
     board = pcbnew.BOARD()
     board.SetCopperLayerCount(2)
     ds = board.GetDesignSettings()
@@ -87,6 +90,7 @@ def main():
         fp.SetFPID(pcbnew.LIB_ID(lib, name))
         fp.SetReference(c.ref)
         fp.SetValue(c.value)
+        fp.GetField(pcbnew.FIELD_T_DATASHEET).SetText(c.datasheet)
         x, y, rot = PLACE[c.ref]
         fp.SetPosition(V(x, y))
         fp.SetOrientationDegrees(rot)
@@ -117,7 +121,7 @@ def main():
         sh.SetWidth(pcbnew.FromMM(width))
         board.Add(sh)
 
-    rect(0, 0, W, H)
+    rect(0, TOP, W, H)
     for kx in (K1X, K2X):  # under each relay: between coil pads and contact/bus copper
         rect(kx - 7.0, 26.5, kx - 2.3, 27.5)
         rect(kx + 2.3, 26.5, kx + 7.0, 27.5)
@@ -155,11 +159,11 @@ def main():
     psl, psn = P("PS1", "1"), P("PS1", "2")
     rv1, rv2 = P("RV1", "1"), P("RV1", "2")
     # AC_L: J1.L -> bus under the relays (bottom) -> up the right side of K2 -> F1.1
-    track(n(("J1", "1")), B, [jl, (9.0, jl[1]), (9.0, 24.0), (56.6, 24.0), (56.6, 4.5), (f1a[0] - 1.15, 4.5)], AC_W)
+    track(n(("J1", "1")), B, [jl, (9.0, jl[1]), (9.0, 24.0), (f1a[0], 24.0), f1a], AC_W)
     track(n(("K1", "1")), B, [k1c, (k1c[0], 24.0)], AC_W)
     track(n(("K2", "1")), B, [k2c, (k2c[0], 24.0)], AC_W)
     # AC_L_F: F1.2 -> right of PS1.L -> PS1.L ; RV1.1 joins
-    track(n(("F1", "2")), F, [(f1b[0] + 0.35, f1b[1] + 0.5), (72.0, 12.6), (72.0, psl[1]), (psl[0] + 0.75, psl[1])], AC_W)
+    track(n(("F1", "2")), F, [f1b, (76.2, -2.5), (72.0, 1.7), (72.0, psl[1]), (psl[0] + 0.75, psl[1])], AC_W)
     track(n(("RV1", "1")), F, [rv1, (70.0, 13.6), (72.0, 13.6)], AC_STUB)
     # AC_N: J1.N -> J2.1 (top) ; J2.1 -> bus (bottom) -> via -> RV1.2 -> PS1.N (top)
     j2n = P("J2", "1")
@@ -202,22 +206,22 @@ def main():
     psv = P("PS1", "4")
     vin = P("U1", "15")
     j4v = P("J4", "1")
-    track("/+5V", F, [(P("D1", "1")[0], BUS5), (j4v[0], BUS5), j4v], PWR_W)
-    track("/+5V", F, [c1p, (c1p[0], BUS5)], PWR_W)
-    track("/+5V", F, [psv, (psv[0], BUS5)], PWR_W)
-    track("/+5V", F, [vin, (vin[0], BUS5)], PWR_W)
+    track(NN("+5V"), F, [(P("D1", "1")[0], BUS5), (j4v[0], BUS5), j4v], PWR_W)
+    track(NN("+5V"), F, [c1p, (c1p[0], BUS5)], PWR_W)
+    track(NN("+5V"), F, [psv, (psv[0], BUS5)], PWR_W)
+    track(NN("+5V"), F, [vin, (vin[0], BUS5)], PWR_W)
 
     # MCU signals -----------------------------------------------------------
     u = lambda num: P("U1", num)  # noqa: E731
     # RLY1_IN: D1 -> lane between U1 pins -> through col1 gap -> via -> R1.1 (bottom)
     lane_y = (u("12")[1] + u("13")[1]) / 2
     r1in = P("R1", "1")
-    track("/RLY1_IN", F, [u("17"), (81.6, u("17")[1]), (81.6, lane_y), (53.0, lane_y)], SIG_W)
-    via("/RLY1_IN", 53.0, lane_y)
-    track("/RLY1_IN", B, [(53.0, lane_y), (51.0, 43.0), (r1in[0], 43.0), r1in], SIG_W)
+    track(NN("RLY1_IN"), F, [u("17"), (81.6, u("17")[1]), (81.6, lane_y), (53.0, lane_y)], SIG_W)
+    via(NN("RLY1_IN"), 53.0, lane_y)
+    track(NN("RLY1_IN"), B, [(53.0, lane_y), (51.0, 43.0), (r1in[0], 43.0), r1in], SIG_W)
     # RLY2_IN (bottom): D6 -> x=91 -> y=46 -> R2.1
     r2in = P("R2", "1")
-    track("/RLY2_IN", B, [u("24"), (91.0, u("24")[1]), (91.0, 46.0), (55.0, 46.0), r2in], SIG_W)
+    track(NN("RLY2_IN"), B, [u("24"), (91.0, u("24")[1]), (91.0, 46.0), (55.0, 46.0), r2in], SIG_W)
     # VC-02 lanes under the module (top)
     for pin, dest in (("23", ("J4", "4")), ("25", ("J4", "3"))):
         d = P(*dest)
@@ -229,7 +233,7 @@ def main():
         track(pin_net[("U1", pin)], F, [u(pin), (d[0], u(pin)[1]), d], SIG_W)
     # 3V3: pin 30 -> under the OLED -> socket VCC -> up to R5.1 (SCL pull-up, DNP)
     j5v, r5a = P("J5", "2"), P("R5", "1")
-    track("/+3V3", F, [u("30"), (j5v[0], u("30")[1]), j5v, (j5v[0], r5a[1]), r5a], SIG_W)
+    track(NN("+3V3"), F, [u("30"), (j5v[0], u("30")[1]), j5v, (j5v[0], r5a[1]), r5a], SIG_W)
 
     # --- rule area for the relay creepage exception (used by .kicad_dru)
     def poly_zone(pts, layer_set, name=None, net_name=None, rule_area=False):
@@ -268,7 +272,7 @@ def main():
     for layer in (F, B):
         ls = pcbnew.LSET()
         ls.AddLayer(layer)
-        poly_zone(lv, ls, net_name="/GND")
+        poly_zone(lv, ls, net_name=NN("GND"))
 
     # --- silkscreen
     def text(msg, x, y, size=1.0, layer=pcbnew.F_SilkS, rot=0):
@@ -319,7 +323,7 @@ def write_project():
         dict(base, name="AC", clearance=3.0, track_width=2.5, via_diameter=2.0, via_drill=1.0, priority=0),
         dict(base, name="Power", clearance=0.25, track_width=0.8, via_diameter=0.8, via_drill=0.4, priority=1),
     ]
-    patterns = [{"netclass": c, "pattern": "/" + n} for n, c in NETCLASS.items() if c != "Default"]
+    patterns = [{"netclass": c, "pattern": pre + n} for n, c in NETCLASS.items() if c != "Default" for pre in ("/", "")]
     patterns.append({"netclass": "AC", "pattern": "unconnected-(K*"})  # relay NC contacts sit at mains potential
     pro.setdefault("meta", {"filename": "wallbox-2ch.kicad_pro", "version": 3})
     pro["net_settings"] = {"classes": classes, "meta": {"version": 5}, "net_colors": None,

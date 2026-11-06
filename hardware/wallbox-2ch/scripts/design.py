@@ -13,6 +13,8 @@ class Component:
     footprint: str
     value: str
     dnp: bool = False
+    datasheet: str = ""   # shown in KiCad (press D on the symbol) and in README
+    buy: str = ""         # search keyword for Shopee / Lazada
 
 
 # Relay:SANYOU_SRD_Form_C pins (footprint Relay_SPDT_SANYOU_SRD_Series_Form_C)
@@ -28,29 +30,46 @@ R_FP = "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
 HDR4_FP = "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
 RELAY_FP = "Relay_THT:Relay_SPDT_SANYOU_SRD_Series_Form_C"
 
+LCSC = "https://www.lcsc.com/datasheet/"  # LCSC hosts the maker's PDF as C<part-number>.pdf
 COMPONENTS = [
     Component("J1", "Connector:Screw_Terminal_01x02",
-              "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal", "AC IN (L,N)"),
+              "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal", "KF301-2P (L,N)",
+              datasheet="https://www.lcsc.com/product-detail/C474881.html", buy="KF301-2P 5.08mm terminal"),
     Component("J2", "Connector:Screw_Terminal_01x03",
-              "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal", "LAMP (N,L1,L2)"),
-    Component("F1", "Device:Fuse", "Fuse:Fuseholder_TR5_Littelfuse_No560_No460", "500mA T"),
-    Component("RV1", "Device:Varistor", "Varistor:RV_Disc_D7mm_W3.4mm_P5mm", "07D471K"),
-    Component("PS1", "Converter_ACDC:HLK-PM01", "Converter_ACDC:Converter_ACDC_Hi-Link_HLK-PMxx", "HLK-PM01"),
-    Component("C1", "Device:C_Polarized", "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm", "470uF 10V"),
-    Component("U1", "wallbox:NodeMCU_v2", "wallbox:NodeMCU_v2_Amica", "NodeMCU v2"),
-    Component("K1", "Relay:SANYOU_SRD_Form_C", RELAY_FP, "SRD-05VDC-SL-C"),
-    Component("K2", "Relay:SANYOU_SRD_Form_C", RELAY_FP, "SRD-05VDC-SL-C"),
-    Component("Q1", "Transistor_BJT:S8050", "Package_TO_SOT_THT:TO-92_Inline_Wide", "S8050"),
-    Component("Q2", "Transistor_BJT:S8050", "Package_TO_SOT_THT:TO-92_Inline_Wide", "S8050"),
-    Component("D1", "Diode:1N4007", "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal", "1N4007"),
-    Component("D2", "Diode:1N4007", "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal", "1N4007"),
-    Component("R1", "Device:R", R_FP, "1k"),
-    Component("R2", "Device:R", R_FP, "1k"),
-    Component("R3", "Device:R", R_FP, "10k"),
-    Component("R4", "Device:R", R_FP, "10k"),
-    Component("R5", "Device:R", R_FP, "4.7k", dnp=True),
-    Component("J4", "Connector_Generic:Conn_01x04", HDR4_FP, "VC-02 (5V,GND,TX,RX)"),
-    Component("J5", "Connector_Generic:Conn_01x04", "wallbox:OLED_SSD1306_0.96_I2C_Socket", "OLED 0.96 (GND,VCC,SCL,SDA)"),
+              "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal", "KF301-3P (N,L1,L2)",
+              datasheet="https://www.lcsc.com/product-detail/C474882.html", buy="KF301-3P 5.08mm terminal"),
+    Component("F1", "Device:Fuse", "Fuse:Fuseholder_Cylinder-5x20mm_Stelvio-Kontek_PTF78_Horizontal_Open",
+              "5x20 glass 500mA T", buy="กระบอกฟิวส์ลงปริ้น 5x20 + ฟิวส์แก้ว 5x20 0.5A"),
+    Component("RV1", "Device:Varistor", "Varistor:RV_Disc_D7mm_W3.4mm_P5mm", "07D471K",
+              datasheet=LCSC + "C28756.pdf", buy="วาริสเตอร์ 07D471K"),
+    Component("PS1", "Converter_ACDC:HLK-PM01", "Converter_ACDC:Converter_ACDC_Hi-Link_HLK-PMxx", "HLK-PM01",
+              datasheet=LCSC + "C209903.pdf", buy="HLK-PM01 220V to 5V"),
+    Component("C1", "Device:C_Polarized", "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm", "220uF 16V",
+              buy="ตัวเก็บประจุ 220uF 16V 6.3x11"),
+    Component("U1", "wallbox:NodeMCU_v2", "wallbox:NodeMCU_v2_Amica", "NodeMCU v2 (Amica)",
+              datasheet="https://mischianti.org/nodemcu-v2-and-v2-1-high-resolution-pinout-and-specs",
+              buy="NodeMCU V2 ESP8266 CP2102 (ตัวแคบ)"),
+    Component("K1", "Relay:SANYOU_SRD_Form_C", RELAY_FP, "SRD-05VDC-SL-C",
+              datasheet=LCSC + "C35449.pdf", buy="รีเลย์ SRD-05VDC-SL-C"),
+    Component("K2", "Relay:SANYOU_SRD_Form_C", RELAY_FP, "SRD-05VDC-SL-C",
+              datasheet=LCSC + "C35449.pdf", buy="รีเลย์ SRD-05VDC-SL-C"),
+    Component("Q1", "Transistor_BJT:S8050", "Package_TO_SOT_THT:TO-92_Inline_Wide", "S8050",
+              datasheet=LCSC + "C2844046.pdf", buy="ทรานซิสเตอร์ S8050 TO-92"),
+    Component("Q2", "Transistor_BJT:S8050", "Package_TO_SOT_THT:TO-92_Inline_Wide", "S8050",
+              datasheet=LCSC + "C2844046.pdf", buy="ทรานซิสเตอร์ S8050 TO-92"),
+    Component("D1", "Diode:1N4007", "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal", "1N4007",
+              datasheet="https://www.vishay.com/docs/88503/1n4001.pdf", buy="ไดโอด 1N4007"),
+    Component("D2", "Diode:1N4007", "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal", "1N4007",
+              datasheet="https://www.vishay.com/docs/88503/1n4001.pdf", buy="ไดโอด 1N4007"),
+    Component("R1", "Device:R", R_FP, "1k", buy="ตัวต้านทาน 1k 1/4W"),
+    Component("R2", "Device:R", R_FP, "1k", buy="ตัวต้านทาน 1k 1/4W"),
+    Component("R3", "Device:R", R_FP, "10k", buy="ตัวต้านทาน 10k 1/4W"),
+    Component("R4", "Device:R", R_FP, "10k", buy="ตัวต้านทาน 10k 1/4W"),
+    Component("R5", "Device:R", R_FP, "4.7k", dnp=True, buy="ตัวต้านทาน 4.7k 1/4W"),
+    Component("J4", "Connector_Generic:Conn_01x04", HDR4_FP, "VC-02-Kit (5V,GND,TX,RX)",
+              datasheet="https://docs.ai-thinker.com/en/vc/", buy="VC-02-Kit Ai-Thinker voice"),
+    Component("J5", "Connector_Generic:Conn_01x04", "wallbox:OLED_SSD1306_0.96_I2C_Socket", "OLED 0.96 (GND,VCC,SCL,SDA)",
+              datasheet="https://docs.circuit.rocks/displays/oled-ssd1306/", buy="OLED 0.96 I2C SSD1306 4 pin"),
     Component("H1", "Mechanical:MountingHole", "MountingHole:MountingHole_3.2mm_M3", "M3"),
     Component("H2", "Mechanical:MountingHole", "MountingHole:MountingHole_3.2mm_M3", "M3"),
 ]
