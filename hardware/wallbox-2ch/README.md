@@ -11,7 +11,7 @@
 1. **กล่องต้องมีสาย N** — HLK-PM01 ต้องใช้ทั้ง L และ N ถ้ากล่องสวิตช์มีแค่ L ให้ช่างเดินสาย N เข้ามาก่อน
 2. **เอาสวิตช์เดิมออก** — สาย L ของบ้านต่อเข้า J1 ตรง บอร์ดมีไฟตลอดเวลา
 3. **ถอดไฟ AC ทุกครั้งก่อนเสียบ USB** เพื่อแฟลช NodeMCU (หรือแฟลชผ่าน OTA) และ **ห้ามจับฝั่ง logic ขณะต่อไฟบ้าน**
-   ใต้ relay SRD-05VDC-SL-C ขา COM อยู่ห่างขาคอยล์แค่ ~3.6 mm (เป็นข้อจำกัดของตัว relay) บอร์ดจึงได้ระยะ 3 mm ในบริเวณนั้น แทนที่จะเป็น 6 mm เหมือนส่วนอื่น
+   ใต้ relay SRD-05VDC-SL-C ขา COM อยู่ห่างขาคอยล์แค่ ~3.6 mm (เป็นข้อจำกัดของตัว relay) ระหว่างทองแดง AC ใต้ relay กับ **ขาคอยล์และสายคอยล์ช่วงสั้นๆ ที่อยู่ใน courtyard ของ relay** จึงได้ระยะ 3 mm ส่วนทองแดงฝั่งไฟต่ำอื่นทั้งหมด (GND pour, ไดโอด, ทรานซิสเตอร์, สายสัญญาณ) ห่างจาก AC ≥ 6 mm
 4. ใส่บอร์ดในกล่องที่ปิดฝาเสมอ ฝาเจาะเฉพาะช่องจอและรูไมค์
 
 ## การต่อสาย
@@ -26,7 +26,7 @@
 | J4 `VC-02` | ขอบล่างขวา | VC-02-Kit: `5V, GND, TX, RX` (TX ของ VC-02 → D7, RX ของ VC-02 ← D5) |
 | J5 `OLED` | ขอบล่างขวา | OLED 0.96" SSD1306 I2C: `GND, VCC(3V3), SCL, SDA` |
 
-ลำดับขาของ J4/J5 ดูจาก silkscreen: ขา 1 (pad สี่เหลี่ยม) อยู่ฝั่งขวาของแต่ละ header
+ชื่อขาพิมพ์อยู่บน silkscreen เหนือ header แต่ละขา (`G 3V3 SCL SDA` / `5V G TX RX` นับจากขวาไปซ้าย) ขา 1 (pad สี่เหลี่ยม) อยู่ฝั่งขวาของแต่ละ header
 
 OLED และ VC-02 ต่อด้วยสาย dupont 4 เส้น → แปะจอไว้หลังช่องหน้าต่างบนฝา (~26 × 15 mm) ส่วน VC-02 ให้ไมค์โผล่ออกทางรูบนฝา
 
@@ -63,7 +63,7 @@ $KPY -I scripts/gen_lib.py     # NodeMCU symbol + footprint
 $KPY -I scripts/gen_sch.py     # schematic
 $KPY -I scripts/check_parity.py  # จะ export netlist ไปไว้ที่ build/net.net (gen_pcb ใช้ไฟล์นี้)
 $KPY -I scripts/gen_pcb.py     # วางชิ้นส่วน + ลากสาย + pour GND (เติม zone ผ่าน kicad-cli)
-bash scripts/run_checks.sh     # check_design → ERC → parity → DRC
+bash scripts/run_checks.sh     # check_design → ERC → parity → DRC → check_pcb
 ```
 
 | Script | หน้าที่ |
@@ -72,16 +72,17 @@ bash scripts/run_checks.sh     # check_design → ERC → parity → DRC
 | `check_design.py` | assert invariant: ฟิวส์ไม่อยู่ในทางไฟหลอด, base pull-down, TX/RX ไขว้ถูก, pin map ตรง firmware, boot-strap pin ว่าง |
 | `gen_sch.py` / `check_parity.py` | สร้าง schematic / ตรวจว่า netlist ตรงกับ `design.py` |
 | `gen_pcb.py` / `drc_summary.py` | สร้าง PCB (พิกัดและเส้นทางสายเขียนไว้ในไฟล์) / รัน DRC พร้อม schematic parity |
+| `check_pcb.py` | สิ่งที่ DRC ตรวจไม่ได้: มี slot คั่นระหว่าง COM กับขาคอยล์, มีป้ายชื่อขา header, ไม่มี pour ใต้เสาอากาศ |
 
 ## กฎ DRC (`wallbox-2ch.kicad_dru`)
 
 - net class `AC` (AC_L, AC_L_F, AC_N, LAMP1, LAMP2 และขา NC ของ relay): แทร็ก 2.5 mm, ระยะห่างระหว่าง AC ด้วยกัน 3 mm
 - AC ↔ ฝั่งไฟต่ำ: **clearance + creepage 6 mm**
-- ข้อยกเว้น 1: rule area `RLY_EXC` (relay + driver) อนุญาต 3 mm — เพราะขาของ SRD
+- ข้อยกเว้น 1: AC ที่อยู่ใน rule area `RLY_EXC` เทียบกับ **ขาคอยล์ของ relay หรือสายคอยล์ที่อยู่ใน courtyard ของ relay ทั้งเส้น** อนุญาต 3 mm (เพราะขาของ SRD) ข้อยกเว้นนี้ไม่ครอบคลุม zone และไม่ครอบคลุมชิ้นส่วนอื่น
 - ข้อยกเว้น 2: pad ของ terminal 5.08 mm ห่างกัน 2.48 mm อยู่แล้วโดยโครงสร้าง (อนุญาต 2 mm ภายใน courtyard ของ J1/J2)
 - สาขา RV1 / PS1 ใช้แทร็ก AC กว้าง 1.2 mm (ไม่มีกระแสโหลดของหลอดไหลผ่าน)
-- มีร่อง (slot) 1 mm ใต้ relay ทั้งสองตัว (ระหว่างคอยล์กับ bus AC) และใต้ HLK-PM01 (ระหว่างขา AC กับขา DC)
-- GND pour เฉพาะฝั่ง logic ทั้งสองชั้น
+- มีร่อง (slot) 1 mm ใต้ relay ทั้งสองตัว ทั้งระหว่างคอยล์กับ bus AC และระหว่างขา COM กับขาคอยล์ (แนวตั้ง) และมีร่องใต้ HLK-PM01 (ระหว่างขา AC กับขา DC)
+- GND pour อยู่เฉพาะฝั่ง logic ทั้งสองชั้น ห่างทองแดง AC ทุกจุด ≥ 6 mm (รวมถึงขา COM ของ relay) และไม่มี pour ใต้เสาอากาศของ NodeMCU (ส่วนที่ยื่นเลยขา 1 ออกไป)
 
 DRC ปัจจุบัน: error 0, unconnected 0, schematic parity ผ่าน; เหลือแค่ warning ของ silkscreen (ทับขอบบอร์ด/ทับกัน)
 

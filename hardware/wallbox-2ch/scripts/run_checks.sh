@@ -10,3 +10,4 @@ mkdir -p build
 "$KCLI" sch erc --severity-error --exit-code-violations -o build/erc.rpt wallbox-2ch.kicad_sch >/dev/null && echo "ERC OK"
 "$KPY" -I scripts/check_parity.py
 "$KPY" -I scripts/drc_summary.py 0 && echo "DRC OK (no errors)"
+"$KPY" -I scripts/check_pcb.py

@@ -36,10 +36,10 @@ PLACE = {
     "K1": (K1X, KY, 90), "K2": (K2X, KY, 90),
     "F1": (69.45, 5.0, 270), "RV1": (67.0, 15.5, 180), "PS1": (69.45, 21.3, 270),
     "U1": (80.32, 7.0, 0),
-    "D1": (K1X - 5.95, 37.5, 0), "D2": (K2X - 5.95, 37.5, 0),
-    "Q1": (K1X + 2.3, 44.0, 0), "Q2": (K2X + 2.3, 44.0, 0),
-    "R1": (K1X + 14.3, 49.0, 180), "R2": (K2X + 14.3, 49.0, 180),
-    "R3": (K1X - 0.7, 44.0, 270), "R4": (K2X - 0.7, 44.0, 270),
+    "D1": (K1X - 5.95, 40.5, 0), "D2": (K2X - 5.95, 40.5, 0),
+    "Q1": (K1X + 2.3, 46.5, 0), "Q2": (K2X + 2.3, 46.5, 0),
+    "R1": (K1X + 14.3, 51.0, 180), "R2": (K2X + 14.3, 51.0, 180),
+    "R3": (K1X - 0.7, 44.5, 270), "R4": (K2X - 0.7, 44.5, 270),
     "C1": (49.5, 33.0, 0), "R5": (88.5, 48.0, 90),
     "J5": (90.12, 51.5, 270), "J4": (101.62, 51.5, 270),
     "H1": (4.0, 47.0, 0), "H2": (4.0, 4.0, 0),
@@ -121,6 +121,8 @@ def main():
     for kx in (K1X, K2X):  # under each relay: between coil pads and contact/bus copper
         rect(kx - 7.0, 26.5, kx - 2.3, 27.5)
         rect(kx + 2.3, 26.5, kx + 7.0, 27.5)
+        rect(kx - 3.6, 28.0, kx - 2.6, 34.5)   # COM pad <-> coil pads
+        rect(kx + 2.6, 28.0, kx + 3.6, 34.5)
     rect(57.0, 27.5, 77.0, 28.5)  # under HLK-PM01: between AC pins and DC pins
 
     # --- tracks
@@ -180,15 +182,20 @@ def main():
         r_in, r_b = P(rb, "1"), P(rb, "2")
         pd_b = P(rpd, "1")
         coil_net = pin_net[(k, "2")]
-        # coil- : coil pad -> diode anode, and on to the collector
-        track(coil_net, F, [coil_a, (coil_a[0], da[1]), da], SIG_W * 2)
-        track(coil_net, F, [(coil_a[0], da[1]), (qc[0], da[1] + 1.5), qc], SIG_W * 2)
-        # coil+ : +5V down through the diode cathode to the 5V bus
-        track(pin_net[(k, "5")], F, [coil_b, dk, (dk[0], BUS5)], PWR_W)
+        # Coil stubs run outward and stay fully inside the relay courtyard (the only
+        # copper the 3 mm relay exception covers); outside it everything is >= 6 mm from COM.
+        sx_a, sx_b, sy = cx + 7.75, cx - 7.75, 33.4
+        track(coil_net, F, [coil_a, (sx_a, coil_a[1]), (sx_a, sy)], SIG_W)
+        track(coil_net, F, [(sx_a, sy), (sx_a, 44.5), qc], SIG_W * 2)
+        track(coil_net, F, [(sx_a, da[1]), da], SIG_W * 2)
+        p5 = pin_net[(k, "5")]
+        track(p5, F, [coil_b, (sx_b, coil_b[1]), (sx_b, sy)], SIG_W)
+        track(p5, F, [(sx_b, sy), (sx_b, dk[1]), dk], SIG_W * 2)
+        track(p5, F, [dk, (dk[0], BUS5)], PWR_W)
         # base node: base, series R, pull-down R
         base = pin_net[(q, "2")]
-        track(base, F, [qb, (qb[0], 46.5), r_b], SIG_W)
-        track(base, F, [pd_b, (pd_b[0], 46.5), (qb[0], 46.5)], SIG_W)
+        track(base, F, [qb, (qb[0], 49.0), r_b], SIG_W)
+        track(base, F, [pd_b, (pd_b[0], 49.0), (qb[0], 49.0)], SIG_W)
 
     # 5V bus (top): diode cathode verticals already reach it
     c1p = P("C1", "1")
@@ -207,7 +214,7 @@ def main():
     r1in = P("R1", "1")
     track("/RLY1_IN", F, [u("17"), (81.6, u("17")[1]), (81.6, lane_y), (53.0, lane_y)], SIG_W)
     via("/RLY1_IN", 53.0, lane_y)
-    track("/RLY1_IN", B, [(53.0, lane_y), (51.0, 41.0), (r1in[0], 41.0), r1in], SIG_W)
+    track("/RLY1_IN", B, [(53.0, lane_y), (51.0, 43.0), (r1in[0], 43.0), r1in], SIG_W)
     # RLY2_IN (bottom): D6 -> x=91 -> y=46 -> R2.1
     r2in = P("R2", "1")
     track("/RLY2_IN", B, [u("24"), (91.0, u("24")[1]), (91.0, 46.0), (55.0, 46.0), r2in], SIG_W)
@@ -252,10 +259,11 @@ def main():
     both = pcbnew.LSET()
     both.AddLayer(F)
     both.AddLayer(B)
-    poly_zone([(11.7, 13.4), (49.0, 13.4), (49.0, 40.0), (11.7, 40.0)], both, name="RLY_EXC", rule_area=True)
+    poly_zone([(8.0, 13.4), (49.0, 13.4), (49.0, 40.0), (8.0, 40.0)], both, name="RLY_EXC", rule_area=True)
 
     # --- GND pour, logic region only (AC band excluded by outline; DRU keeps 6 mm)
-    lv = [(0.3, 31.0), (56.0, 31.0), (56.0, 29.5), (79.5, 29.5), (79.5, 0.3), (104.7, 0.3), (104.7, 54.7), (0.3, 54.7)]
+    # x >= 79.5 starts at y 6.3: no copper under the NodeMCU PCB antenna (module end beyond pin 1)
+    lv = [(0.3, 31.0), (56.0, 31.0), (56.0, 29.5), (79.5, 29.5), (79.5, 6.3), (104.7, 6.3), (104.7, 54.7), (0.3, 54.7)]
     for layer in (F, B):
         ls = pcbnew.LSET()
         ls.AddLayer(layer)
@@ -279,8 +287,12 @@ def main():
     text("N", j2n[0], 10.0, 1.0)
     text("L1", P("J2", "2")[0], 10.0, 1.0)
     text("L2", P("J2", "3")[0], 10.0, 1.0)
-    text("OLED", 86.3, 49.0, 0.8)
-    text("VC-02", 97.8, 49.0, 0.8)
+    text("OLED", 86.3, 54.4, 0.8)
+    text("VC-02", 97.8, 54.4, 0.8)
+    for ref, labels in (("J5", ("G", "3V3", "SCL", "SDA")), ("J4", ("5V", "G", "TX", "RX"))):
+        for i, lab in enumerate(labels):
+            px, py = P(ref, str(i + 1))
+            text(lab, px, py - 2.6, 0.8, rot=90)
     text("wallbox-2ch rev A", 10.0, 52.5, 1.0)
 
     # --- fill + save
