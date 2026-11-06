@@ -76,4 +76,9 @@ fp = f"""(footprint "NodeMCU_v2_Amica" (version 20251024) (generator "wallbox_ge
 os.makedirs(os.path.join(ROOT, "lib", "wallbox.pretty"), exist_ok=True)
 with open(os.path.join(ROOT, "lib", "wallbox.pretty", "NodeMCU_v2_Amica.kicad_mod"), "w", encoding="utf8", newline="\n") as f:
     f.write(fp)
+# normalise both libraries to the installed KiCad's native format
+import subprocess  # noqa: E402
+KCLI = os.path.join(os.environ["LOCALAPPDATA"], "Programs", "KiCad", "10.0", "bin", "kicad-cli.exe")
+subprocess.run([KCLI, "sym", "upgrade", "--force", os.path.join(ROOT, "lib", "wallbox.kicad_sym")], check=True, capture_output=True)
+subprocess.run([KCLI, "fp", "upgrade", "--force", os.path.join(ROOT, "lib", "wallbox.pretty")], check=True, capture_output=True)
 print("lib written")

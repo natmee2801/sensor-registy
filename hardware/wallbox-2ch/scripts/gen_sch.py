@@ -8,6 +8,7 @@ Run from hardware/wallbox-2ch: $KPY -I scripts/gen_sch.py
 import json
 import math
 import os
+import subprocess
 import sys
 import uuid
 
@@ -201,6 +202,10 @@ def main():
         with open(pro, "w", encoding="utf8", newline="\n") as f:
             json.dump({"meta": {"filename": PROJECT + ".kicad_pro", "version": 3},
                        "sheets": [[ROOT_UUID, "Root"]]}, f, indent=2)
+    # normalise to the installed KiCad's native format (avoids the "older version" banner in the GUI)
+    kcli = os.path.join(os.environ["LOCALAPPDATA"], "Programs", "KiCad", "10.0", "bin", "kicad-cli.exe")
+    subprocess.run([kcli, "sch", "upgrade", "--force", os.path.join(ROOT, PROJECT + ".kicad_sch")],
+                   check=True, capture_output=True)
     print("schematic written")
 
 
