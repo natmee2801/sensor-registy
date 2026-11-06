@@ -22,28 +22,27 @@ PCB = os.path.join(ROOT, "wallbox-2ch.kicad_pcb")
 PRO = os.path.join(ROOT, "wallbox-2ch.kicad_pro")
 FPROOT = os.path.join(os.environ["LOCALAPPDATA"], "Programs", "KiCad", "10.0", "share", "kicad", "footprints")
 
-W, H = 136.0, 55.0
-TOP = -11.0                      # extra strip above y=0 that carries the 5x20 fuse holder
+W, H = 113.5, 55.0
+TOP = 0.0
 OX, OY = 100.0, 100.0           # board placed at (100,100) in KiCad space
 AC_W, PWR_W, SIG_W = 2.5, 0.8, 0.3
 AC_VIA = (2.0, 1.0)
 
 K1X, K2X, KY = 21.2, 39.3, 32.0  # relay COM pads (rot 90: contacts up, coil/COM down)
-AC_STUB = 1.2                     # RV1 / PS1-branch stubs carry no lamp current
 
 # ref: (x, y, rotation_deg)  — position of the footprint origin (pad 1)
 PLACE = {
     "J1": (6.5, 22.0, 90), "J2": (20.67, 6.3, 0),
     "K1": (K1X, KY, 90), "K2": (K2X, KY, 90),
-    "F1": (56.6, -5.5, 0), "RV1": (67.0, 15.5, 180), "PS1": (69.45, 21.3, 270),
-    "U1": (80.32, 7.0, 0),
+    "U1": (57.82, 7.0, 0),          # where the HLK-PM01 used to be
+    "J6": (6.5, 44.0, 90),          # 5V in from the USB charger
     "D1": (K1X - 5.95, 40.5, 0), "D2": (K2X - 5.95, 40.5, 0),
     "Q1": (K1X + 2.3, 46.5, 0), "Q2": (K2X + 2.3, 46.5, 0),
     "R1": (K1X + 14.3, 51.0, 180), "R2": (K2X + 14.3, 51.0, 180),
     "R3": (K1X - 0.7, 44.5, 270), "R4": (K2X - 0.7, 44.5, 270),
-    "C1": (49.5, 33.0, 0), "R5": (114.65, 17.0, 0),
-    "J5": (117.19, 22.0, 0), "J4": (101.62, 51.5, 270),  # J5 = OLED module socket, face up
-    "H1": (4.0, 47.0, 0), "H2": (4.0, 4.0, 0),
+    "C1": (49.5, 33.0, 0), "R5": (92.15, 17.0, 0),
+    "J5": (94.69, 22.0, 0), "J4": (83.5, 51.5, 270),  # J5 = OLED module socket, face up
+    "H1": (4.0, 51.5, 0), "H2": (4.0, 4.0, 0),
 }
 
 
@@ -127,7 +126,6 @@ def main():
         rect(kx + 2.3, 26.5, kx + 7.0, 27.5)
         rect(kx - 3.6, 28.0, kx - 2.6, 34.5)   # COM pad <-> coil pads
         rect(kx + 2.6, 28.0, kx + 3.6, 34.5)
-    rect(57.0, 27.5, 77.0, 28.5)  # under HLK-PM01: between AC pins and DC pins
 
     # --- tracks
     def track(netname, layer, pts, width):
@@ -155,23 +153,13 @@ def main():
     # AC ----------------------------------------------------------------
     jl, jn = P("J1", "1"), P("J1", "2")
     k1c, k2c = P("K1", "1"), P("K2", "1")
-    f1a, f1b = P("F1", "1"), P("F1", "2")
-    psl, psn = P("PS1", "1"), P("PS1", "2")
-    rv1, rv2 = P("RV1", "1"), P("RV1", "2")
-    # AC_L: J1.L -> bus under the relays (bottom) -> up the right side of K2 -> F1.1
-    track(n(("J1", "1")), B, [jl, (9.0, jl[1]), (9.0, 24.0), (f1a[0], 24.0), f1a], AC_W)
+    # AC_L: J1.L -> bus under the relays (bottom) -> both relay COM pins
+    track(n(("J1", "1")), B, [jl, (9.0, jl[1]), (9.0, 24.0), (k2c[0], 24.0)], AC_W)
     track(n(("K1", "1")), B, [k1c, (k1c[0], 24.0)], AC_W)
     track(n(("K2", "1")), B, [k2c, (k2c[0], 24.0)], AC_W)
-    # AC_L_F: F1.2 -> right of PS1.L -> PS1.L ; RV1.1 joins
-    track(n(("F1", "2")), F, [f1b, (76.2, -2.5), (72.0, 1.7), (72.0, psl[1]), (psl[0] + 0.75, psl[1])], AC_W)
-    track(n(("RV1", "1")), F, [rv1, (70.0, 13.6), (72.0, 13.6)], AC_STUB)
-    # AC_N: J1.N -> J2.1 (top) ; J2.1 -> bus (bottom) -> via -> RV1.2 -> PS1.N (top)
+    # AC_N: J1.N -> J2.1 (top), straight through to the lamps
     j2n = P("J2", "1")
     track(n(("J1", "2")), F, [jn, (9.0, 12.5), (15.0, 8.5), j2n], AC_W)
-    track(n(("J2", "1")), B, [j2n, (j2n[0], 12.0), (51.0, 12.0)], AC_W)
-    via(n(("J2", "1")), 51.0, 12.0, AC_VIA)
-    track(n(("J2", "1")), F, [(51.0, 12.0), (59.0, 12.0), (rv2[0] - 1.5, 12.0)], AC_W)
-    track(n(("J2", "1")), F, [(rv2[0] - 1.5, 12.0), rv2, (rv2[0] - 1.0, 18.0), (psn[0] - 0.65, psn[1] - 0.6)], AC_STUB)
     # LAMP1 / LAMP2 (top)
     k1no, k2no = P("K1", "3"), P("K2", "3")
     track(n(("K1", "3")), F, [k1no, P("J2", "2")], AC_W)
@@ -203,12 +191,12 @@ def main():
 
     # 5V bus (top): diode cathode verticals already reach it
     c1p = P("C1", "1")
-    psv = P("PS1", "4")
+    j6v = P("J6", "1")
     vin = P("U1", "15")
     j4v = P("J4", "1")
     track(NN("+5V"), F, [(P("D1", "1")[0], BUS5), (j4v[0], BUS5), j4v], PWR_W)
     track(NN("+5V"), F, [c1p, (c1p[0], BUS5)], PWR_W)
-    track(NN("+5V"), F, [psv, (psv[0], BUS5)], PWR_W)
+    track(NN("+5V"), F, [j6v, (10.0, j6v[1] + 3.5), (10.0, BUS5), (P("D1", "1")[0], BUS5)], PWR_W)
     track(NN("+5V"), F, [vin, (vin[0], BUS5)], PWR_W)
 
     # MCU signals -----------------------------------------------------------
@@ -216,12 +204,12 @@ def main():
     # RLY1_IN: D1 -> lane between U1 pins -> through col1 gap -> via -> R1.1 (bottom)
     lane_y = (u("12")[1] + u("13")[1]) / 2
     r1in = P("R1", "1")
-    track(NN("RLY1_IN"), F, [u("17"), (81.6, u("17")[1]), (81.6, lane_y), (53.0, lane_y)], SIG_W)
+    track(NN("RLY1_IN"), F, [u("17"), (u("17")[0] - 21.56, u("17")[1]), (u("17")[0] - 21.56, lane_y), (53.0, lane_y)], SIG_W)
     via(NN("RLY1_IN"), 53.0, lane_y)
     track(NN("RLY1_IN"), B, [(53.0, lane_y), (51.0, 43.0), (r1in[0], 43.0), r1in], SIG_W)
     # RLY2_IN (bottom): D6 -> x=91 -> y=46 -> R2.1
     r2in = P("R2", "1")
-    track(NN("RLY2_IN"), B, [u("24"), (91.0, u("24")[1]), (91.0, 46.0), (55.0, 46.0), r2in], SIG_W)
+    track(NN("RLY2_IN"), B, [u("24"), (u("24")[0] - 12.18, u("24")[1]), (u("24")[0] - 12.18, 46.0), (55.0, 46.0), r2in], SIG_W)
     # VC-02 lanes under the module (top)
     for pin, dest in (("23", ("J4", "4")), ("25", ("J4", "3"))):
         d = P(*dest)
@@ -268,7 +256,8 @@ def main():
 
     # --- GND pour, logic region only (AC band excluded by outline; DRU keeps 6 mm)
     # x >= 79.5 starts at y 6.3: no copper under the NodeMCU PCB antenna (module end beyond pin 1)
-    lv = [(0.3, 31.0), (56.0, 31.0), (56.0, 29.5), (79.5, 29.5), (79.5, 6.3), (104.7, 6.3), (104.7, 0.3), (W - 0.3, 0.3), (W - 0.3, 54.7), (0.3, 54.7)]
+    ux = PLACE["U1"][0]
+    lv = [(0.3, 31.0), (ux - 0.8, 31.0), (ux - 0.8, 6.3), (ux + 24.4, 6.3), (ux + 24.4, 0.3), (W - 0.3, 0.3), (W - 0.3, 54.7), (0.3, 54.7)]
     for layer in (F, B):
         ls = pcbnew.LSET()
         ls.AddLayer(layer)
@@ -285,19 +274,21 @@ def main():
         t.SetTextAngleDegrees(rot)
         board.Add(t)
 
-    text("DANGER 220V AC", 60.0, 2.2, 1.5)
-    text("UNPLUG AC BEFORE USB", 66.0, 32.5, 1.0)
+    text("DANGER 220V AC", 44.0, 1.6, 1.2)
+    text("5V IN", 6.5, 34.3, 1.0)
+    text("+", 12.8, P("J6", "1")[1], 1.2)
+    text("-", 12.8, P("J6", "2")[1], 1.2)
     text("L", 1.5, jl[1], 1.2)
     text("N", 1.5, jn[1], 1.2)
     text("N", j2n[0], 10.0, 1.0)
     text("L1", P("J2", "2")[0], 10.0, 1.0)
     text("L2", P("J2", "3")[0], 10.0, 1.0)
-    text("VC-02", 97.8, 54.4, 0.8)
+    text("VC-02", P("J4", "2")[0] - 1.27, 54.4, 0.8)
     for ref, labels in (("J5", ("G", "3V3", "SCL", "SDA")), ("J4", ("5V", "G", "TX", "RX"))):
         for i, lab in enumerate(labels):
             px, py = P(ref, str(i + 1))
             text(lab, px, py - 2.6, 0.8, rot=90)
-    text("wallbox-2ch rev A", 10.0, 52.5, 1.0)
+    text("wallbox-2ch rev B", 20.0, 54.4, 0.8)
 
     # --- fill + save
     board.Save(PCB)

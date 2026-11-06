@@ -571,14 +571,6 @@
       },
       {
         "netclass": "AC",
-        "pattern": "/AC_L_F"
-      },
-      {
-        "netclass": "AC",
-        "pattern": "AC_L_F"
-      },
-      {
-        "netclass": "AC",
         "pattern": "/AC_N"
       },
       {

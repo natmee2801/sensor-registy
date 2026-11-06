@@ -46,7 +46,8 @@ for label in ("5V", "TX", "RX", "SCL", "SDA", "3V3"):
 assert sum(1 for t in b.GetDrawings() if isinstance(t, pcbnew.PCB_TEXT) and t.GetText().strip() == "G") >= 2, "missing GND labels"
 
 # 3. no copper pour under the NodeMCU antenna (module end beyond pin 1, y < 6.0)
-ant = pcbnew.BOX2I(pcbnew.VECTOR2I(pcbnew.FromMM(OX + 78.5), pcbnew.FromMM(OY + 0.0)),
+ux = mm(b.FindFootprintByReference("U1").GetPosition().x) - OX
+ant = pcbnew.BOX2I(pcbnew.VECTOR2I(pcbnew.FromMM(OX + ux - 1.8), pcbnew.FromMM(OY + 0.0)),
                    pcbnew.VECTOR2I(pcbnew.FromMM(26.5), pcbnew.FromMM(6.0)))
 for z in b.Zones():
     if z.GetIsRuleArea():

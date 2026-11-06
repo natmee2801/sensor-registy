@@ -39,8 +39,8 @@ R2 = lambda v: round(v, 2)  # noqa: E731
 # ref: (x, y, rotation, mirror_y)
 PLACE = {
     # 1 · AC input + PSU
-    "J1": (22.86, 50.8, 0, True), "F1": (43.18, 50.8, 90, False), "RV1": (55.88, 58.42, 0, False),
-    "PS1": (78.74, 53.34, 0, False), "C1": (99.06, 58.42, 0, False), "J2": (22.86, 78.74, 0, True),
+    "J1": (22.86, 50.8, 0, True), "J2": (22.86, 68.58, 0, True),
+    "J6": (66.04, 50.8, 0, True), "C1": (83.82, 58.42, 0, False),
     # 2 · relay drivers (ch2 = ch1 shifted 80 mm)
     "K1": (50.8, 114.3, 0, False), "D1": (35.56, 114.3, 270, False), "Q1": (43.18, 134.62, 0, False),
     "R1": (30.48, 134.62, 90, False), "R3": (35.56, 140.97, 0, False),
@@ -260,37 +260,29 @@ def build():
         sh.place(c.ref, c.lib_id, c.value, c.footprint, x, y, rot, mir, c.dnp, c.datasheet)
     P = sh.P
 
-    # ---------------- 1 · AC input + PSU
-    sh.frame(15.24, 33.02, 116.84, 91.44, "1 · AC 220V input → fuse → MOV → HLK-PM01 (5V)")
-    jl, jn = P("J1", "1"), P("J1", "2")
-    f1a, f1b = P("F1", "1"), P("F1", "2")
-    rv1, rv2 = P("RV1", "1"), P("RV1", "2")
-    psl, psn, psm, psp = P("PS1", "1"), P("PS1", "2"), P("PS1", "3"), P("PS1", "4")
-    c1p, c1m = P("C1", "1"), P("C1", "2")
-    sh.wire(jl, f1a)
-    sh.wire((33.02, jl[1]), (33.02, 45.72))
-    sh.label("AC_L", (33.02, 45.72), (0, -1))                 # to relay COM pins
-    sh.wire(f1b, psl)
-    sh.wire((rv1[0], f1b[1]), rv1)
-    sh.wire((60.96, f1b[1]), (60.96, 45.72))
-    sh.flag((60.96, 45.72))
-    sh.label("AC_L_F", (52.07, f1b[1]), (1, 0))
-    sh.wire(jn, (30.48, jn[1]), (30.48, 66.04), (64.77, 66.04), (64.77, psn[1]), psn)
-    sh.wire(rv2, (rv2[0], 66.04))
-    sh.wire((30.48, 66.04), (30.48, 71.12))
-    sh.label("AC_N", (30.48, 71.12), (0, 1))                  # lamp neutral on J2
-    sh.wire((45.72, 66.04), (45.72, 71.12))
-    sh.flag((45.72, 71.12), (0, 1))
-    sh.wire(psp, (104.14, psp[1]))
-    sh.power("+5V", (104.14, psp[1]))
-    sh.wire((c1p[0], psp[1]), c1p)
-    sh.wire(psm, (93.98, psm[1]), (93.98, 66.04), (c1m[0], 66.04), c1m)
-    sh.power("GND", (93.98, 66.04), (0, 1))
+    # ---------------- 1 · mains (lamps only) + 5V input
+    sh.frame(15.24, 33.02, 116.84, 91.44, "1 · Mains for the lamps + 5V in from a USB charger")
+    sh.stub_label("J1", "1", "AC_L", 7.62)                    # to relay COM pins
+    sh.stub_label("J1", "2", "AC_N", 7.62)                    # straight through to the lamps
     for i, net in ((1, "AC_N"), (2, "LAMP1"), (3, "LAMP2")):
-        sh.stub_label("J2", str(i), net)
-    sh.text("J1 = mains in (L, N)   J2 = lamps (N, L1, L2)", 17.78, 87.63)
-    sh.text("F1 protects the PSU branch only; lamp current flows COM → NO (house breaker).", 40.64, 76.2)
-    sh.text("MOV across L/N after the fuse.  C1 = bulk cap on 5V.", 40.64, 80.01)
+        sh.stub_label("J2", str(i), net, 7.62)
+    sh.text("J1 = mains in (L, N)      J2 = lamps (N, L1, L2)", 17.78, 80.01)
+    sh.text("Only mains copper on the board: J1 → relay COM → NO → J2.", 17.78, 83.82)
+    sh.text("House breaker protects the lamp circuit.", 17.78, 87.63)
+    jp, jm = P("J6", "1"), P("J6", "2")
+    c1p, c1m = P("C1", "1"), P("C1", "2")
+    sh.wire(jp, (88.9, jp[1]))
+    sh.power("+5V", (88.9, jp[1]))
+    sh.wire((c1p[0], jp[1]), c1p)
+    sh.wire((78.74, jp[1]), (78.74, 45.72))
+    sh.flag((78.74, 45.72))
+    sh.wire(jm, (76.2, jm[1]), (76.2, 66.04), (c1m[0], 66.04), c1m)
+    sh.power("GND", (76.2, 66.04), (0, 1))
+    sh.wire((80.01, 66.04), (80.01, 71.12))
+    sh.flag((80.01, 71.12), (0, 1))
+    sh.text("J6: 5V from a USB phone charger (isolated) —", 60.96, 76.2)
+    sh.text("cut USB cable or USB-to-terminal adapter.", 60.96, 80.01)
+    sh.text("Or power through the NodeMCU's own USB port.", 60.96, 83.82)
 
     # ---------------- 2 · relay drivers
     sh.frame(15.24, 93.98, 177.8, 160.02, "2 · Relay drivers — HIGH on D1 / D6 = relay ON")

@@ -9,11 +9,14 @@ def net_of(ref, pin):
     hits = [n for n, m in NETS.items() if (ref, pin) in m]
     return hits[0] if hits else None
 
-# fuse protects only the PSU branch; relay COMs sit on raw L
+# relay COMs on mains L; NC unused; no mains PSU on the board (5V from an external charger)
 for k in ("K1", "K2"):
     assert (k, COM) in NETS["AC_L"], f"{k} COM must be on AC_L"
-    assert (k, COM) not in NETS["AC_L_F"], f"{k} COM must not be behind the fuse"
     assert net_of(k, NC) is None, f"{k} NC must be unconnected"
+assert ("J6", "1") in NETS["+5V"] and ("J6", "2") in NETS["GND"], "5V input terminal J6"
+assert not {"F1", "RV1", "PS1"} & set(refs), "on-board mains PSU was removed"
+for n in ("AC_L", "AC_N", "LAMP1", "LAMP2"):
+    assert all(r in ("J1", "J2", "K1", "K2") for r, _ in NETS[n]), f"{n}: mains may only touch J1/J2/K1/K2"
 assert ("K1", NO) in NETS["LAMP1"] and ("K2", NO) in NETS["LAMP2"]
 
 # base pull-downs keep relays off while GPIO floats at boot
@@ -45,7 +48,7 @@ for n, members in NETS.items():
         assert m not in seen, f"{m} in both {seen[m]} and {n}"
         seen[m] = n
         assert m[0] in refs, f"{m[0]} not in COMPONENTS"
-assert {n for n, c in NETCLASS.items() if c == "AC"} == {"AC_L", "AC_L_F", "AC_N", "LAMP1", "LAMP2"}
+assert {n for n, c in NETCLASS.items() if c == "AC"} == {"AC_L", "AC_N", "LAMP1", "LAMP2"}
 assert set(NETCLASS) == set(NETS), "every net needs a class"
 
 print("design OK")
