@@ -33,15 +33,12 @@ RELAY_FP = "Relay_THT:Relay_SPDT_SANYOU_SRD_Series_Form_C"
 
 LCSC = "https://www.lcsc.com/datasheet/"  # LCSC hosts the maker's PDF as C<part-number>.pdf
 COMPONENTS = [
-    Component("J1", "Connector:Screw_Terminal_01x02",
-              "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal", "KF301-2P (L,N)",
-              datasheet="https://www.lcsc.com/product-detail/C474881.html", buy="KF301-2P 5.08mm terminal"),
-    Component("J2", "Connector:Screw_Terminal_01x03",
-              "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal", "KF301-3P (N,L1,L2)",
-              datasheet="https://www.lcsc.com/product-detail/C474882.html", buy="KF301-3P 5.08mm terminal"),
-    Component("J6", "Connector:Screw_Terminal_01x02",
-              "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal", "5V IN (+,-) from USB charger",
-              datasheet="https://www.lcsc.com/product-detail/C474881.html", buy="KF301-2P 5.08mm terminal"),
+    Component("J1", "Connector:Screw_Terminal_01x02", "Connector_Phoenix_MSTB:PhoenixContact_MSTBA_2,5_2-G-5,08_1x02_P5.08mm_Horizontal", "2EDG-5.08 2P (N,L)",
+              buy="ขั้วต่อ 2EDG 5.08 2P (ตัวผู้ลงปริ้นงอ 90° + ตัวเมียขันสกรู)"),
+    Component("J2", "Connector:Screw_Terminal_01x03", "Connector_Phoenix_MSTB:PhoenixContact_MSTBA_2,5_3-G-5,08_1x03_P5.08mm_Horizontal", "2EDG-5.08 3P (L2,L1,N)",
+              buy="ขั้วต่อ 2EDG 5.08 3P (ตัวผู้ลงปริ้นงอ 90° + ตัวเมียขันสกรู)"),
+    Component("J6", "Connector:Barrel_Jack_Switch", "Connector_BarrelJack:BarrelJack_Horizontal",
+              "DC jack 5.5x2.1 (5V IN, center +)", buy="แจ็ค DC-005 5.5x2.1 ลงปริ้น + adapter 5V 2A หัว 5.5x2.1"),
     Component("C1", "Device:C_Polarized", "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm", "220uF 16V",
               buy="ตัวเก็บประจุ 220uF 16V 6.3x11"),
     Component("U1", "wallbox:NodeMCU_v2", "wallbox:NodeMCU_v2_Amica", "NodeMCU v2 (Amica)",
@@ -64,8 +61,9 @@ COMPONENTS = [
     Component("R3", "Device:R", R_FP, "10k", buy="ตัวต้านทาน 10k 1/4W"),
     Component("R4", "Device:R", R_FP, "10k", buy="ตัวต้านทาน 10k 1/4W"),
     Component("R5", "Device:R", R_FP, "4.7k", dnp=True, buy="ตัวต้านทาน 4.7k 1/4W"),
-    Component("J4", "Connector_Generic:Conn_01x04", HDR4_FP, "VC-02-Kit (5V,GND,TX,RX)",
-              datasheet="https://docs.ai-thinker.com/en/vc/", buy="VC-02-Kit Ai-Thinker voice"),
+    Component("J4", "Connector_Generic:Conn_01x04", "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical",
+              "VC-02-Kit XH 4P (5V,GND,TX,RX)", datasheet="https://docs.ai-thinker.com/en/vc/",
+              buy="ขั้วต่อ XH2.54 4P + สาย XH 4pin ย้ำหัวสำเร็จ"),
     Component("J5", "Connector_Generic:Conn_01x04", "wallbox:OLED_SSD1306_0.96_I2C_Socket", "OLED 0.96 (GND,VCC,SCL,SDA)",
               datasheet="https://docs.circuit.rocks/displays/oled-ssd1306/", buy="OLED 0.96 I2C SSD1306 4 pin"),
     Component("H1", "Mechanical:MountingHole", "MountingHole:MountingHole_3.2mm_M3", "M3"),
@@ -81,10 +79,10 @@ U1_VIN = "15"
 U1_D1, U1_D2, U1_D3, U1_D5, U1_D6, U1_D7 = "17", "18", "19", "23", "24", "25"
 
 NETS = {
-    "AC_L":   [("J1", "1"), ("K1", COM), ("K2", COM)],
-    "AC_N":   [("J1", "2"), ("J2", "1")],
+    "AC_L":   [("J1", "2"), ("K1", COM), ("K2", COM)],
+    "AC_N":   [("J1", "1"), ("J2", "3")],
     "LAMP1":  [("K1", NO), ("J2", "2")],
-    "LAMP2":  [("K2", NO), ("J2", "3")],
+    "LAMP2":  [("K2", NO), ("J2", "1")],
     "+5V": [("J6", "1"), ("C1", "1"), ("U1", U1_VIN), ("K1", COIL_B), ("K2", COIL_B),
             ("D1", D_K), ("D2", D_K), ("J4", "1")],
     "GND": [("J6", "2"), ("C1", "2")] + [("U1", p) for p in U1_GND]

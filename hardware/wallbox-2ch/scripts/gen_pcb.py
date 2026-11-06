@@ -23,7 +23,8 @@ PRO = os.path.join(ROOT, "wallbox-2ch.kicad_pro")
 FPROOT = os.path.join(os.environ["LOCALAPPDATA"], "Programs", "KiCad", "10.0", "share", "kicad", "footprints")
 
 W, H = 113.5, 55.0
-TOP = 0.0
+TOP = -5.0                       # room for the 2EDG plug bodies above J2
+LEFT = -4.6                      # ... and left of J1 / the DC jack
 OX, OY = 100.0, 100.0           # board placed at (100,100) in KiCad space
 AC_W, PWR_W, SIG_W = 2.5, 0.8, 0.3
 AC_VIA = (2.0, 1.0)
@@ -32,16 +33,16 @@ K1X, K2X, KY = 21.2, 39.3, 32.0  # relay COM pads (rot 90: contacts up, coil/COM
 
 # ref: (x, y, rotation_deg)  — position of the footprint origin (pad 1)
 PLACE = {
-    "J1": (6.5, 22.0, 90), "J2": (20.67, 6.3, 0),
+    "J1": (6.5, 16.92, 270), "J2": (30.83, 6.3, 180),   # 2EDG 5.08 plug-in headers, plugs enter from the board edge
     "K1": (K1X, KY, 90), "K2": (K2X, KY, 90),
     "U1": (57.82, 7.0, 0),          # where the HLK-PM01 used to be
-    "J6": (6.5, 44.0, 90),          # 5V in from the USB charger
+    "J6": (10.0, 41.0, 0),          # DC jack 5.5x2.1, plug enters from the left edge
     "D1": (K1X - 5.95, 40.5, 0), "D2": (K2X - 5.95, 40.5, 0),
     "Q1": (K1X + 2.3, 46.5, 0), "Q2": (K2X + 2.3, 46.5, 0),
     "R1": (K1X + 14.3, 51.0, 180), "R2": (K2X + 14.3, 51.0, 180),
     "R3": (K1X - 0.7, 44.5, 270), "R4": (K2X - 0.7, 44.5, 270),
     "C1": (49.5, 33.0, 0), "R5": (92.15, 17.0, 0),
-    "J5": (94.69, 22.0, 0), "J4": (83.5, 51.5, 270),  # J5 = OLED module socket, face up
+    "J5": (94.69, 22.0, 0), "J4": (81.5, 51.5, 180),  # J5 = OLED module socket, face up
     "H1": (4.0, 51.5, 0), "H2": (4.0, 4.0, 0),
 }
 
@@ -120,7 +121,7 @@ def main():
         sh.SetWidth(pcbnew.FromMM(width))
         board.Add(sh)
 
-    rect(0, TOP, W, H)
+    rect(LEFT, TOP, W, H)
     for kx in (K1X, K2X):  # under each relay: between coil pads and contact/bus copper
         rect(kx - 7.0, 26.5, kx - 2.3, 27.5)
         rect(kx + 2.3, 26.5, kx + 7.0, 27.5)
@@ -151,19 +152,19 @@ def main():
     n = lambda key: pin_net[key]  # noqa: E731
 
     # AC ----------------------------------------------------------------
-    jl, jn = P("J1", "1"), P("J1", "2")
+    jl, jn = P("J1", "2"), P("J1", "1")   # J1: 1 = N (top), 2 = L
     k1c, k2c = P("K1", "1"), P("K2", "1")
     # AC_L: J1.L -> bus under the relays (bottom) -> both relay COM pins
-    track(n(("J1", "1")), B, [jl, (9.0, jl[1]), (9.0, 24.0), (k2c[0], 24.0)], AC_W)
+    track(n(("J1", "2")), B, [jl, (9.0, jl[1]), (9.0, 24.0), (k2c[0], 24.0)], AC_W)
     track(n(("K1", "1")), B, [k1c, (k1c[0], 24.0)], AC_W)
     track(n(("K2", "1")), B, [k2c, (k2c[0], 24.0)], AC_W)
     # AC_N: J1.N -> J2.1 (top), straight through to the lamps
-    j2n = P("J2", "1")
-    track(n(("J1", "2")), F, [jn, (9.0, 12.5), (15.0, 8.5), j2n], AC_W)
+    j2n = P("J2", "3")                     # J2: 3 = N (left), 2 = L1, 1 = L2
+    track(n(("J1", "1")), F, [jn, (9.0, 12.5), (15.0, 8.5), j2n], AC_W)
     # LAMP1 / LAMP2 (top)
     k1no, k2no = P("K1", "3"), P("K2", "3")
     track(n(("K1", "3")), F, [k1no, P("J2", "2")], AC_W)
-    track(n(("K2", "3")), F, [k2no, (k2no[0], 6.3), P("J2", "3")], AC_W)
+    track(n(("K2", "3")), F, [k2no, (k2no[0], 6.3), P("J2", "1")], AC_W)
 
     # Relay drivers ---------------------------------------------------------
     BUS5 = 53.9
@@ -257,7 +258,7 @@ def main():
     # --- GND pour, logic region only (AC band excluded by outline; DRU keeps 6 mm)
     # x >= 79.5 starts at y 6.3: no copper under the NodeMCU PCB antenna (module end beyond pin 1)
     ux = PLACE["U1"][0]
-    lv = [(0.3, 31.0), (ux - 0.8, 31.0), (ux - 0.8, 6.3), (ux + 24.4, 6.3), (ux + 24.4, 0.3), (W - 0.3, 0.3), (W - 0.3, 54.7), (0.3, 54.7)]
+    lv = [(LEFT + 0.3, 31.0), (ux - 0.8, 31.0), (ux - 0.8, 6.3), (ux + 24.4, 6.3), (ux + 24.4, 0.3), (W - 0.3, 0.3), (W - 0.3, 54.7), (LEFT + 0.3, 54.7)]
     for layer in (F, B):
         ls = pcbnew.LSET()
         ls.AddLayer(layer)
@@ -275,14 +276,12 @@ def main():
         board.Add(t)
 
     text("DANGER 220V AC", 44.0, 1.6, 1.2)
-    text("5V IN", 6.5, 34.3, 1.0)
-    text("+", 12.8, P("J6", "1")[1], 1.2)
-    text("-", 12.8, P("J6", "2")[1], 1.2)
-    text("L", 1.5, jl[1], 1.2)
-    text("N", 1.5, jn[1], 1.2)
+    text("5V IN (DC 5.5x2.1)", 4.0, 34.6, 0.9)
+    text("L", 11.0, jl[1], 1.2)
+    text("N", 11.0, jn[1], 1.2)
     text("N", j2n[0], 10.0, 1.0)
     text("L1", P("J2", "2")[0], 10.0, 1.0)
-    text("L2", P("J2", "3")[0], 10.0, 1.0)
+    text("L2", P("J2", "1")[0], 10.0, 1.0)
     text("VC-02", P("J4", "2")[0] - 1.27, 54.4, 0.8)
     for ref, labels in (("J5", ("G", "3V3", "SCL", "SDA")), ("J4", ("5V", "G", "TX", "RX"))):
         for i, lab in enumerate(labels):

@@ -40,7 +40,7 @@ R2 = lambda v: round(v, 2)  # noqa: E731
 PLACE = {
     # 1 · AC input + PSU
     "J1": (22.86, 50.8, 0, True), "J2": (22.86, 68.58, 0, True),
-    "J6": (66.04, 50.8, 0, True), "C1": (83.82, 58.42, 0, False),
+    "J6": (63.5, 53.34, 0, False), "C1": (83.82, 58.42, 0, False),
     # 2 · relay drivers (ch2 = ch1 shifted 80 mm)
     "K1": (50.8, 114.3, 0, False), "D1": (35.56, 114.3, 270, False), "Q1": (43.18, 134.62, 0, False),
     "R1": (30.48, 134.62, 90, False), "R3": (35.56, 140.97, 0, False),
@@ -262,11 +262,10 @@ def build():
 
     # ---------------- 1 · mains (lamps only) + 5V input
     sh.frame(15.24, 33.02, 116.84, 91.44, "1 · Mains for the lamps + 5V in from a USB charger")
-    sh.stub_label("J1", "1", "AC_L", 7.62)                    # to relay COM pins
-    sh.stub_label("J1", "2", "AC_N", 7.62)                    # straight through to the lamps
-    for i, net in ((1, "AC_N"), (2, "LAMP1"), (3, "LAMP2")):
-        sh.stub_label("J2", str(i), net, 7.62)
-    sh.text("J1 = mains in (L, N)      J2 = lamps (N, L1, L2)", 17.78, 80.01)
+    for ref, n_pins in (("J1", 2), ("J2", 3)):              # AC_L -> relay COM, AC_N -> lamps
+        for i in range(1, n_pins + 1):
+            sh.stub_label(ref, str(i), pin_net[(ref, str(i))], 7.62)
+    sh.text("J1 = mains in (N, L)   J2 = lamps (L2, L1, N) — 2EDG 5.08 plug-in", 17.78, 80.01)
     sh.text("Only mains copper on the board: J1 → relay COM → NO → J2.", 17.78, 83.82)
     sh.text("House breaker protects the lamp circuit.", 17.78, 87.63)
     jp, jm = P("J6", "1"), P("J6", "2")
@@ -280,9 +279,8 @@ def build():
     sh.power("GND", (76.2, 66.04), (0, 1))
     sh.wire((80.01, 66.04), (80.01, 71.12))
     sh.flag((80.01, 71.12), (0, 1))
-    sh.text("J6: 5V from a USB phone charger (isolated) —", 60.96, 76.2)
-    sh.text("cut USB cable or USB-to-terminal adapter.", 60.96, 80.01)
-    sh.text("Or power through the NodeMCU's own USB port.", 60.96, 83.82)
+    sh.text("J6: DC jack 5.5×2.1, centre + — 5V 2A adapter", 60.96, 76.2)
+    sh.text("(isolated). Or power via the NodeMCU USB port.", 60.96, 80.01)
 
     # ---------------- 2 · relay drivers
     sh.frame(15.24, 93.98, 177.8, 160.02, "2 · Relay drivers — HIGH on D1 / D6 = relay ON")

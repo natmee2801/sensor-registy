@@ -10,6 +10,244 @@
 		(rev "B")
 	)
 	(lib_symbols
+		(symbol "Connector:Barrel_Jack_Switch"
+			(pin_names
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 5.334 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Barrel_Jack_Switch"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 1.27 -1.016 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 1.27 -1.016 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "DC Barrel Jack with an internal switch"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "DC power barrel jack connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "BarrelJack*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Barrel_Jack_Switch_0_1"
+				(rectangle
+					(start -5.08 3.81)
+					(end 5.08 -3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -3.81 -2.54) (xy -2.54 -2.54) (xy -1.27 -1.27) (xy 0 -2.54) (xy 2.54 -2.54) (xy 5.08 -2.54)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -3.302 1.905)
+					(mid -3.9343 2.54)
+					(end -3.302 3.175)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -3.302 1.905)
+					(mid -3.9343 2.54)
+					(end -3.302 3.175)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 -2.286) (xy 1.905 -1.651)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start 3.683 3.175)
+					(end -3.302 1.905)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 5.08 2.54) (xy 3.81 2.54)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 5.08 0) (xy 1.27 0) (xy 1.27 -2.286) (xy 0.635 -1.651)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "Barrel_Jack_Switch_1_1"
+				(pin passive line
+					(at 7.62 2.54 180)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 7.62 -2.54 180)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 7.62 0 180)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Connector:Screw_Terminal_01x02"
 			(pin_names
 				(offset 1.016)
@@ -3028,6 +3266,17 @@
 		)
 		(uuid "04c720fb-87a8-5ea1-ab81-585e927cfa0d")
 	)
+	(text "(isolated). Or power via the NodeMCU USB port."
+		(exclude_from_sim no)
+		(at 60.96 80.01 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "061b49d4-a85b-5c22-a4b8-6374be50dc3a")
+	)
 	(text "1 · Mains for the lamps + 5V in from a USB charger"
 		(exclude_from_sim no)
 		(at 17.24 37.52 0)
@@ -3064,17 +3313,6 @@
 		)
 		(uuid "1e61c9b1-cf0d-520d-8c76-d4db4eca562a")
 	)
-	(text "cut USB cable or USB-to-terminal adapter."
-		(exclude_from_sim no)
-		(at 60.96 80.01 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "35cfffab-0b2d-5f92-8a53-86f25803f59b")
-	)
 	(text "R3/R4 (10k) hold the base low while the GPIO floats at boot → relay stays off."
 		(exclude_from_sim no)
 		(at 17.78 154.94 0)
@@ -3097,6 +3335,17 @@
 		)
 		(uuid "3da520fd-7514-5e4c-9976-a09a043f26e6")
 	)
+	(text "J6: DC jack 5.5×2.1, centre + — 5V 2A adapter"
+		(exclude_from_sim no)
+		(at 60.96 76.2 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "41ee21f5-ee4d-5ae2-b994-80712d289254")
+	)
 	(text "J5: OLED socket — check module pin order = GND VCC SCL SDA"
 		(exclude_from_sim no)
 		(at 289.56 125.73 0)
@@ -3107,17 +3356,6 @@
 			(justify left bottom)
 		)
 		(uuid "6810cb0c-b68a-56e2-83ad-02f271913e14")
-	)
-	(text "Or power through the NodeMCU's own USB port."
-		(exclude_from_sim no)
-		(at 60.96 83.82 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "8e90ae01-46f0-5ba3-8d99-e69623b52f3e")
 	)
 	(text "4 · VC-02 voice + OLED display"
 		(exclude_from_sim no)
@@ -3130,6 +3368,17 @@
 			(justify left bottom)
 		)
 		(uuid "9001a29b-3c24-5697-9f50-177723ecb994")
+	)
+	(text "J1 = mains in (N, L)   J2 = lamps (L2, L1, N) — 2EDG 5.08 plug-in"
+		(exclude_from_sim no)
+		(at 17.78 80.01 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "915b8d51-5a81-5d35-943d-36c8dc361f5d")
 	)
 	(text "R5: SCL pull-up, fit only if the OLED has none (DNP)"
 		(exclude_from_sim no)
@@ -3197,28 +3446,6 @@
 			(justify left bottom)
 		)
 		(uuid "cd94c5ce-24b6-5924-ac16-b7ae71281876")
-	)
-	(text "J1 = mains in (L, N)      J2 = lamps (N, L1, L2)"
-		(exclude_from_sim no)
-		(at 17.78 80.01 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "ce2cf705-c7c6-5d35-8aa6-42fa6ce2922e")
-	)
-	(text "J6: 5V from a USB phone charger (isolated) —"
-		(exclude_from_sim no)
-		(at 60.96 76.2 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "e11f0b11-835a-59d5-adf5-358c3c8ed3ff")
 	)
 	(junction
 		(at 125.73 104.14)
@@ -3291,6 +3518,10 @@
 	(no_connect
 		(at 248.92 132.08)
 		(uuid "17a8e7a0-00b7-50a4-9cdc-c91c10881a23")
+	)
+	(no_connect
+		(at 71.12 53.34)
+		(uuid "264431fe-12e5-5599-afd1-eaeb4539bc70")
 	)
 	(no_connect
 		(at 53.34 106.68)
@@ -3382,13 +3613,13 @@
 	)
 	(wire
 		(pts
-			(xy 71.12 53.34) (xy 76.2 53.34)
+			(xy 71.12 55.88) (xy 76.2 55.88)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "11a001b8-1a1f-5d10-a5b6-a59f221ac84d")
+		(uuid "0fff2168-8040-565a-a84d-00bd479b50e6")
 	)
 	(wire
 		(pts
@@ -3459,16 +3690,6 @@
 			(type default)
 		)
 		(uuid "26287cba-ac63-52e7-b407-171a1b76abe0")
-	)
-	(wire
-		(pts
-			(xy 76.2 53.34) (xy 76.2 66.04)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2dcc8d6e-00d7-5794-be9a-d26809da40ed")
 	)
 	(wire
 		(pts
@@ -3619,6 +3840,16 @@
 			(type default)
 		)
 		(uuid "5471d95f-abe2-550c-8563-7e96291dbff7")
+	)
+	(wire
+		(pts
+			(xy 76.2 55.88) (xy 76.2 66.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "565c3fcb-071e-5c28-ac08-109bb150248a")
 	)
 	(wire
 		(pts
@@ -4111,14 +4342,14 @@
 		(uuid "2b458583-5a86-53fd-8cb6-874cfd37625a")
 	)
 	(label "LAMP2"
-		(at 35.56 71.12 0)
+		(at 35.56 66.04 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left bottom)
 		)
-		(uuid "2c8c05b0-a161-5109-b305-8d2a27c59c75")
+		(uuid "2ccb8ea1-1af3-5aa9-a8f9-8c56e4455dd8")
 	)
 	(label "OLED_SDA"
 		(at 327.66 142.24 180)
@@ -4170,16 +4401,6 @@
 		)
 		(uuid "587eda95-7f8e-54ff-a976-a4c5f5721afc")
 	)
-	(label "AC_N"
-		(at 35.56 53.34 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "5c906170-3b21-545a-8afb-17b658a63e71")
-	)
 	(label "OLED_SCL"
 		(at 251.46 114.3 0)
 		(effects
@@ -4189,6 +4410,16 @@
 			(justify left bottom)
 		)
 		(uuid "64452ff4-3abf-57af-9f13-0edc6ddbdc2c")
+	)
+	(label "AC_L"
+		(at 35.56 53.34 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "77415854-17fd-5660-9be2-ff2687b6879a")
 	)
 	(label "OLED_SDA"
 		(at 251.46 111.76 0)
@@ -4209,26 +4440,6 @@
 			(justify right bottom)
 		)
 		(uuid "86d39566-3edf-5efc-a73e-652b883e44db")
-	)
-	(label "AC_N"
-		(at 35.56 66.04 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "8a5a7a7b-eecd-5dc1-9332-040fdc396ef3")
-	)
-	(label "AC_L"
-		(at 35.56 50.8 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "8c3bc071-fa8f-5d2f-87b4-1cb9bcfbc219")
 	)
 	(label "AC_L"
 		(at 55.88 127 270)
@@ -4300,6 +4511,16 @@
 		)
 		(uuid "e3b62a5a-fbb8-5d31-8b56-ab4019ee8e69")
 	)
+	(label "AC_N"
+		(at 35.56 50.8 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "e4b5a6eb-0e90-54e8-a8b4-ef69908325d4")
+	)
 	(label "Q2_B"
 		(at 115.57 134.62 90)
 		(effects
@@ -4329,6 +4550,16 @@
 			(justify right bottom)
 		)
 		(uuid "ea7ff050-1b9b-5d48-acd9-1d19cc7362e6")
+	)
+	(label "AC_N"
+		(at 35.56 71.12 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "f7e48032-49fd-57fb-9707-48bb389b92fd")
 	)
 	(label "VC_TX"
 		(at 251.46 124.46 0)
@@ -4419,9 +4650,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector:Screw_Terminal_01x02")
-		(at 66.04 50.8 0)
-		(mirror y)
+		(lib_id "Connector:Barrel_Jack_Switch")
+		(at 63.5 53.34 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -4431,7 +4661,7 @@
 		(dnp no)
 		(uuid "0a90e0e4-01d5-56f2-84da-00203cb84131")
 		(property "Reference" "J6"
-			(at 66.04 48.26 0)
+			(at 63.5 48.01 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4440,8 +4670,8 @@
 				)
 			)
 		)
-		(property "Value" "5V IN (+,-) from USB charger"
-			(at 66.04 55.88 0)
+		(property "Value" "DC jack 5.5x2.1 (5V IN, center +)"
+			(at 63.5 58.42 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4450,8 +4680,8 @@
 				)
 			)
 		)
-		(property "Footprint" "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
-			(at 66.04 50.8 0)
+		(property "Footprint" "Connector_BarrelJack:BarrelJack_Horizontal"
+			(at 63.5 53.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4462,8 +4692,8 @@
 				(justify left)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/product-detail/C474881.html"
-			(at 66.04 50.8 0)
+		(property "Datasheet" ""
+			(at 63.5 53.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4475,7 +4705,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 66.04 50.8 0)
+			(at 63.5 53.34 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4489,6 +4719,9 @@
 		)
 		(pin "2"
 			(uuid "4bc8edf0-792a-5727-8c7b-4cc0eab80e04")
+		)
+		(pin "3"
+			(uuid "2be6eb9e-a197-5164-9c4b-fc39aeca67c6")
 		)
 		(instances
 			(project "wallbox-2ch"
@@ -4829,7 +5062,7 @@
 				)
 			)
 		)
-		(property "Value" "VC-02-Kit (5V,GND,TX,RX)"
+		(property "Value" "VC-02-Kit XH 4P (5V,GND,TX,RX)"
 			(at 335.28 119.38 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4839,7 +5072,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
+		(property "Footprint" "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical"
 			(at 335.28 111.76 0)
 			(hide yes)
 			(show_name no)
@@ -6366,7 +6599,7 @@
 				)
 			)
 		)
-		(property "Value" "KF301-2P (L,N)"
+		(property "Value" "2EDG-5.08 2P (N,L)"
 			(at 22.86 55.88 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6376,7 +6609,7 @@
 				)
 			)
 		)
-		(property "Footprint" "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+		(property "Footprint" "Connector_Phoenix_MSTB:PhoenixContact_MSTBA_2,5_2-G-5,08_1x02_P5.08mm_Horizontal"
 			(at 22.86 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -6388,7 +6621,7 @@
 				(justify left)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/product-detail/C474881.html"
+		(property "Datasheet" ""
 			(at 22.86 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -6920,7 +7153,7 @@
 				)
 			)
 		)
-		(property "Value" "KF301-3P (N,L1,L2)"
+		(property "Value" "2EDG-5.08 3P (L2,L1,N)"
 			(at 22.86 73.66 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6930,7 +7163,7 @@
 				)
 			)
 		)
-		(property "Footprint" "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal"
+		(property "Footprint" "Connector_Phoenix_MSTB:PhoenixContact_MSTBA_2,5_3-G-5,08_1x03_P5.08mm_Horizontal"
 			(at 22.86 68.58 0)
 			(hide yes)
 			(show_name no)
@@ -6942,7 +7175,7 @@
 				(justify left)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/product-detail/C474882.html"
+		(property "Datasheet" ""
 			(at 22.86 68.58 0)
 			(hide yes)
 			(show_name no)
