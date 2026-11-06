@@ -1,5 +1,7 @@
 # Wiring — NodeMCU v2 + 2-ch low-trigger relay module + VC-02 voice
 
+> **มีบอร์ด PCB แล้ว:** [`hardware/wallbox-2ch`](../../hardware/wallbox-2ch/README.md) — บอร์ดเดียวรับ 220V ตรง (HLK-PM01) แทนการต่อโมดูลด้วยสาย ใช้ pin เดิมทั้งหมด (relay HIGH = ติด ตรงกับ `ACTIVE_LOW_OUT*=0`) และเพิ่ม header จอ OLED (SDA = D2, SCL = D3) ส่วนเนื้อหาด้านล่างเป็นการต่อแบบโมดูล + สายจัมเปอร์
+
 Firmware นี้ขับ relay module 2 channel แบบ **low-trigger** (IN=LOW → coil energized → NO closed) ผ่าน GPIO ของ NodeMCU v2 (ESP8266) ดวงไฟ 2 ดวงต่อผ่าน COM/NO ของ relay แต่ละช่อง
 
 ## Pinout
