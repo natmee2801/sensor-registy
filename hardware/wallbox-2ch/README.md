@@ -80,6 +80,34 @@ relay driver: S8050 + R 1k ที่ base + R 10k ดึง base ลง GND (ก
 - **S8050:** ต้องเรียงขาเป็น E-B-C เมื่อหันด้านแบนเข้าหาตัว (ดูใน datasheet ของยี่ห้อที่ซื้อ)
 - **ราคา/สเปกของแต่ละยี่ห้อต่างกัน** ให้ใช้ datasheet ของยี่ห้อที่ซื้อจริงเป็นหลัก
 
+## ร้านที่หาซื้อได้
+
+ลิงก์เช็กว่าเว็บเปิดได้เมื่อ 2026-11-10 แต่ไม่ได้เช็กสต็อก/ราคา — ลิงก์ Shopee / Lazada เป็นหน้าค้นหา (ร้านในนั้นเปิด-ปิดบ่อย)
+
+**ร้านอิเล็กทรอนิกส์ไทย**
+- **ArduinoAll** (ปัจจุบันชื่อ AllNewStep): [ESP8266 / NodeMCU](https://www.allnewstep.com/category/131/internet-of-things-iot/esp8266-wifi) · [จอ OLED](https://www.allnewstep.com/category/27/lcd-led/โมดูลจอแสดงผล-oled) · [รีเลย์](https://www.allnewstep.com/category/34/ขาย-arduino-โมดูลบอร์ดรีเลย์) · [ค้นหา](https://www.allnewstep.com/search)
+- **Cytron Thailand:** https://th.cytron.io
+- **ThaiEasyElec:** https://www.thaieasyelec.com
+- **บ้านหม้อ (กรุงเทพ)** — หน้าร้าน ถูกสุดสำหรับ R, C, ไดโอด, S8050, 2EDG, XH, header
+
+**Shopee / Lazada**
+
+| ของ | Shopee | Lazada |
+|---|---|---|
+| NodeMCU V2 CP2102 | [ค้นหา](https://shopee.co.th/search?keyword=NodeMCU%20V2%20CP2102) | [ค้นหา](https://www.lazada.co.th/catalog/?q=NodeMCU+V2+CP2102) |
+| OLED 0.96 I2C SSD1306 | [ค้นหา](https://shopee.co.th/search?keyword=OLED%200.96%20I2C) | [ค้นหา](https://www.lazada.co.th/catalog/?q=OLED+0.96+I2C) |
+| รีเลย์ SRD-05VDC-SL-C | [ค้นหา](https://shopee.co.th/search?keyword=SRD-05VDC-SL-C) | [ค้นหา](https://www.lazada.co.th/catalog/?q=SRD-05VDC-SL-C) |
+| 2EDG 5.08 (2P, 3P) | [ค้นหา](https://shopee.co.th/search?keyword=2EDG%205.08) | [ค้นหา](https://www.lazada.co.th/catalog/?q=2EDG+5.08) |
+| แจ็ค DC-005 5.5×2.1 | [ค้นหา](https://shopee.co.th/search?keyword=DC-005%205.5x2.1) | [ค้นหา](https://www.lazada.co.th/catalog/?q=DC-005+5.5x2.1) |
+| JST-XH 4P + สาย | [ค้นหา](https://shopee.co.th/search?keyword=XH2.54%204P) | [ค้นหา](https://www.lazada.co.th/catalog/?q=XH2.54+4P) |
+| S8050 TO-92 | [ค้นหา](https://shopee.co.th/search?keyword=S8050%20TO-92) | [ค้นหา](https://www.lazada.co.th/catalog/?q=S8050) |
+| อะแดปเตอร์ 5V 2A 5.5×2.1 | [ค้นหา](https://shopee.co.th/search?keyword=adapter%205V%202A%205.5x2.1%20มอก) | [ค้นหา](https://www.lazada.co.th/catalog/?q=adapter+5V+2A+5.5x2.1) |
+| VC-02-Kit | [ค้นหา](https://shopee.co.th/search?keyword=VC-02-Kit) | [ค้นหา](https://www.lazada.co.th/catalog/?q=VC-02-Kit) |
+
+**VC-02-Kit** หาร้านไทยยากที่สุด ถ้าไม่มีให้สั่ง [LCSC C3039682](https://www.lcsc.com/product-detail/C3039682.html) (~$4–6) หรือ AliExpress (รอ 1–2 สัปดาห์)
+
+**ทำ PCB ในไทย:** Gravitech (ปทุมธานี) รับผลิต PCB — [LINE @gravitech](https://line.me/R/ti/p/@gravitech) · โทร 02-194-0941 · https://www.gravitechthai.com (เว็บไม่ได้ระบุว่ารับงาน single-sided ต้องถามก่อน) หรือค้น "รับทำแผ่นปริ้น" ใน Facebook / Shopee
+
 ## วิธีสร้างไฟล์ใหม่
 
 ไฟล์ KiCad ทุกไฟล์ (`.kicad_sch`, `.kicad_pcb`, `lib/`) **สร้างจาก script** โดยมี `scripts/design.py` เป็นแหล่งข้อมูลหลัก ถ้าจะแก้วงจรให้แก้ที่ script ไม่ใช่แก้ใน GUI (ถ้าแก้ใน GUI จะถูกเขียนทับตอน generate ครั้งถัดไป)
