@@ -3,6 +3,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js'
+import { Studio } from './studio'
 import { QualityGovernor, type Tier } from './quality'
 
 export const SOLDERMASK = new THREE.Color('#0F2A20')
@@ -10,13 +12,13 @@ export const SOLDERMASK = new THREE.Color('#0F2A20')
 /** A ticker runs every frame while it returns true; returning false lets the loop go idle. */
 export type Ticker = (nowMs: number) => boolean
 
+/** How long a lost WebGL context gets to come back before the static image takes over. */
+const RESTORE_TIMEOUT_MS = 3000
+
 /**
  * Owns the renderer, camera and frame loop. Renders on demand: nothing is drawn while
  * no ticker is busy and nobody asked for a frame, so an idle page costs no GPU time.
  */
-/** How long a lost WebGL context gets to come back before the static image takes over. */
-const RESTORE_TIMEOUT_MS = 3000
-
 export class Stage {
   readonly scene = new THREE.Scene()
   readonly camera = new THREE.PerspectiveCamera(32, 1, 0.005, 20)
@@ -25,6 +27,9 @@ export class Stage {
 
   private composer: EffectComposer | null = null
   private bloom: UnrealBloomPass | null = null
+  private bokeh: BokehPass | null = null
+  private dof = { focus: 0.35, strength: 1 }
+  readonly studio: Studio
   /** the tier the renderer is currently configured for */
   private applied: Tier = 'high'
   private tickers = new Set<Ticker>()
@@ -52,15 +57,14 @@ export class Stage {
     })
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
-    this.renderer.toneMappingExposure = 1.05
+    this.renderer.toneMappingExposure = 0.95
 
-    this.scene.background = SOLDERMASK.clone().multiplyScalar(0.72)
-    this.scene.fog = new THREE.Fog(this.scene.background, 0.5, 1.6)
-
-    // the bulbs do the real lighting; these only keep a dark board legible
-    this.scene.add(new THREE.HemisphereLight('#C9C2A0', '#0F2A20', 0.8))
+    this.studio = new Studio(this.scene, this.renderer)
+    // fill and a cool rim so a board with both lamps off still reads against the backdrop
+    this.scene.add(new THREE.HemisphereLight('#C9C2A0', '#0F2A20', 0.35))
+    // from behind and low, so it edges the parts without a specular streak on the floor
     const rim = new THREE.DirectionalLight('#b9d3ff', 0.7)
-    rim.position.set(-0.3, 0.45, -0.6)
+    rim.position.set(-0.2, 0.18, -0.7)
     this.scene.add(rim)
 
     this.applyTier(tier)
@@ -115,8 +119,21 @@ export class Stage {
     this.requestRender()
   }
 
+  /**
+   * Depth of field: keep `focus` metres from the camera sharp. `strength` 0..1 scales the blur
+   * (the rail wants soft neighbours; the close-up detail view wants almost none).
+   */
+  setDepthOfField(focus: number, strength: number): void {
+    this.dof = { focus, strength }
+    if (!this.bokeh) return
+    const u = this.bokeh.uniforms as Record<string, THREE.IUniform<number>>
+    u.focus!.value = focus
+    u.aperture!.value = 0.09 * strength
+  }
+
   dispose(): void {
     clearTimeout(this.restoreTimer)
+    this.studio.dispose()
     cancelAnimationFrame(this.frameHandle)
     this.resizeObserver.disconnect()
     this.canvas.removeEventListener('webglcontextlost', this.onContextLost)
@@ -137,10 +154,17 @@ export class Stage {
     this.composer?.dispose()
     this.composer = null
     this.bloom = null
+    this.bokeh = null
+    this.studio.setTier(t, this.renderer)
     if (t === 'high') {
-      const composer = new EffectComposer(this.renderer)
+      // MSAA on the composer's target: without it the post-processed image loses antialiasing
+      const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })
+      const composer = new EffectComposer(this.renderer, target)
       composer.addPass(new RenderPass(this.scene, this.camera))
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.6, 0.5, 0.9)
+      this.bokeh = new BokehPass(this.scene, this.camera, { focus: this.dof.focus, aperture: 0, maxblur: 0.006 })
+      composer.addPass(this.bokeh)
+      this.setDepthOfField(this.dof.focus, this.dof.strength)
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.5, 0.45, 0.95)
       composer.addPass(this.bloom)
       composer.addPass(new OutputPass())
       this.composer = composer

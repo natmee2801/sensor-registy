@@ -23,6 +23,8 @@ const RAIL_MS = 700
 const CAMERA_MS = 1100
 const ASSEMBLY_MS = 1600
 const CROSSFADE_MS = 200
+/** Parallax travel as a fraction of the camera's distance to its target. */
+const PARALLAX = 0.06
 const PAIR_STALE_MS = 30_000
 const PAIR_SPACING = 0.075
 
@@ -96,6 +98,13 @@ export class Director {
 
   setReducedMotion(r: boolean): void {
     this.opts = { ...this.opts, reducedMotion: r }
+    if (r) this.setPointerCentred()
+  }
+
+  private setPointerCentred() {
+    Object.assign(this.parallax, { x: 0, y: 0, tx: 0, ty: 0 })
+    this.applyCamera(this.rig.progress)
+    this.stage.requestRender()
   }
 
   /** Keep the scene centred in the part of the canvas not covered by DOM panels (px). */
@@ -298,8 +307,26 @@ export class Director {
   private applyCamera(t: number) {
     const cam = this.stage.camera
     const { pos, target } = this.rig.at(t)
-    cam.position.copy(pos)
+    const reach = pos.distanceTo(target)
+    // parallax: the camera drifts a little towards the pointer, scaled to how far it stands back
+    cam.position.set(
+      pos.x + this.parallax.x * PARALLAX * reach,
+      pos.y - this.parallax.y * PARALLAX * 0.6 * reach,
+      pos.z,
+    )
     cam.lookAt(target)
+    this.stage.setDepthOfField(cam.position.distanceTo(target), this.view.kind === 'detail' ? 0.15 : 1)
+  }
+
+  private parallax = { x: 0, y: 0, tx: 0, ty: 0 }
+  private lastTick = 0
+
+  /** Pointer position over the canvas, -1..1 on each axis (mouse only; touch would fight the swipe). */
+  setPointer(nx: number, ny: number): void {
+    if (this.opts.reducedMotion) return
+    this.parallax.tx = Math.max(-1, Math.min(1, nx))
+    this.parallax.ty = Math.max(-1, Math.min(1, ny))
+    this.stage.requestRender()
   }
 
   private applyInsets(w: number, h: number) {
@@ -314,6 +341,14 @@ export class Director {
 
   private tick = (now: number): boolean => {
     let busy = false
+    const dt = this.lastTick ? Math.min(0.1, (now - this.lastTick) / 1000) : 0.016
+    this.lastTick = now
+    const p = this.parallax
+    const k = Math.min(1, dt * 5)
+    p.x += (p.tx - p.x) * k
+    p.y += (p.ty - p.y) * k
+    if (Math.abs(p.tx - p.x) > 1e-4 || Math.abs(p.ty - p.y) > 1e-4) busy = true
+    else this.lastTick = 0
     const t = this.camT.sample(now)
     busy ||= this.camT.active
     this.applyCamera(t)

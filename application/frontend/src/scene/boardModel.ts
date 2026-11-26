@@ -38,6 +38,10 @@ export function loadBoardTemplate(base = import.meta.env.BASE_URL): Promise<Boar
     holder.add(gltf.scene)
     // ~3.5k meshes per board → one per material per component; keeps K1, U1… as liftable nodes
     compactByMaterial(gltf.scene, isComponentNode)
+    // the studio key light casts soft shadows on the high tier: parts onto the PCB, board onto the floor
+    gltf.scene.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true
+    })
     return { gltf: holder, layout }
   })()
   return templatePromise

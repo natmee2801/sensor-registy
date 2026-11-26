@@ -222,7 +222,14 @@ const maybeAssemble = () => {
 }
 watch(() => props.loaded, maybeAssemble)
 
+// mouse parallax over the whole window (the chrome is pointer-events: none over the canvas)
+const onPointerMove = (e: PointerEvent) => {
+  if (e.pointerType !== 'mouse') return
+  director.value?.setPointer((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1)
+}
+
 onMounted(async () => {
+  window.addEventListener('pointermove', onPointerMove, { passive: true })
   motionQuery.addEventListener('change', onMotionChange)
   window.addEventListener('resize', measureInsets)
   tier.value = detectTier()
@@ -261,6 +268,7 @@ onMounted(async () => {
 onUnmounted(() => {
   motionQuery.removeEventListener('change', onMotionChange)
   window.removeEventListener('resize', measureInsets)
+  window.removeEventListener('pointermove', onPointerMove)
   panelObserver.disconnect()
   clearInterval(pairTick)
   teardown()

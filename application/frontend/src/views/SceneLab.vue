@@ -189,6 +189,11 @@ const onCanvasClick = (e: MouseEvent) => {
   }
 }
 
+const onLabPointer = (e: PointerEvent) => {
+  if (e.pointerType !== 'mouse') return
+  director.value?.setPointer((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1)
+}
+
 let ro: ResizeObserver | null = null
 
 onMounted(async () => {
@@ -245,7 +250,7 @@ onUnmounted(() => {
 
 <template>
   <div class="lab">
-    <canvas ref="canvas" class="lab__canvas" @click="onCanvasClick" />
+    <canvas ref="canvas" class="lab__canvas" @click="onCanvasClick" @pointermove="onLabPointer" />
     <p v-if="status" class="lab__status">{{ status }}</p>
 
     <aside ref="panel" class="lab__panel" aria-label="ตัวควบคุม mockup">
