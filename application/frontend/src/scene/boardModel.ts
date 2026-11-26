@@ -48,6 +48,12 @@ export interface BulbParts {
 /** Everything one board instance animates, found or built once at construction. */
 export interface BoardParts {
   root: THREE.Group
+  /** the cloned KiCad export; its geometry is shared with the template */
+  pcb: THREE.Object3D
+  /** where the leader labels attach in the detail view */
+  anchors: Record<'K1' | 'K2' | 'U1' | 'J5', THREE.Object3D | null>
+  /** the NodeMCU module, which drops into its socket when a device is claimed */
+  module: { obj: THREE.Object3D; restY: number }
   /** every material of the board itself, cloned per instance, with its original colour */
   tintables: { mat: THREE.MeshStandardMaterial; base: THREE.Color }[]
   /** components that lift in the exploded view, with how far they lift (m) */
@@ -80,7 +86,7 @@ const std = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) =>
 const headerStrip = (pins: number, mat: THREE.Material) =>
   box(2.54 * MM, HEADER_H, pins * 2.54 * MM, mat)
 
-function buildNodeMcu(layout: BoardLayout, mats: ReturnType<typeof moduleMaterials>) {
+export function buildNodeMcu(layout: BoardLayout, mats: ReturnType<typeof moduleMaterials>) {
   const fp = layout.footprints.U1!
   const body = fp.body!
   const g = new THREE.Group()
@@ -155,7 +161,7 @@ function buildOled(layout: BoardLayout, mats: ReturnType<typeof moduleMaterials>
   return { group: g, screen }
 }
 
-const moduleMaterials = () => ({
+export const moduleMaterials = () => ({
   plastic: std('#111111', { roughness: 0.8 }),
   moduleBoard: std('#16202e', { roughness: 0.5 }),
   espBoard: std('#0d1117', { roughness: 0.5 }),
@@ -324,6 +330,9 @@ export function buildBoard(t: BoardTemplate): BoardParts {
 
   return {
     root,
+    pcb,
+    anchors: { K1: k1, K2: k2, U1: node.group, J5: oled.group },
+    module: { obj: node.group, restY: node.group.position.y },
     tintables,
     explodables,
     relays: { out1: k1, out2: k2 },

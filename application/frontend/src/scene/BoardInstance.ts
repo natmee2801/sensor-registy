@@ -15,6 +15,17 @@ const FILAMENT_ON = 5
 const GLASS_ON = 0.18
 const SPRITE_ON = 0.6
 const BLINK_PERIOD_MS = 250 // 4 Hz
+const DROP_FROM = 0.06
+const DROP_MS = 900
+
+const easeOutBounce = (t: number) => {
+  const n = 7.5625
+  const d = 2.75
+  if (t < 1 / d) return n * t * t
+  if (t < 2 / d) return n * (t -= 1.5 / d) * t + 0.75
+  if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + 0.9375
+  return n * (t -= 2.625 / d) * t + 0.984375
+}
 
 type Out = 'out1' | 'out2'
 
@@ -31,6 +42,7 @@ export class BoardInstance {
   private dead = new Tween(0, DEAD_MS)
   private explode = new Tween(0, EXPLODE_MS)
   private dim = new Tween(0, 500)
+  private drop = new Tween(0, DROP_MS)
   private clickAt: Record<Out, number> = { out1: -1, out2: -1 }
   private removeTicker: () => void
   private removeTierListener: () => void
@@ -111,9 +123,28 @@ export class BoardInstance {
       }
     })
     // procedural geometries are per instance; the KiCad meshes are shared with the template
-    for (const g of [this.parts.bulbs.out1.group, this.parts.bulbs.out2.group]) {
-      g.traverse((o) => (o as THREE.Mesh).geometry?.dispose())
-    }
+    const shared = new Set<THREE.BufferGeometry>()
+    this.parts.pcb.traverse((o) => {
+      const g = (o as THREE.Mesh).geometry
+      if (g) shared.add(g)
+    })
+    this.root.traverse((o) => {
+      const g = (o as THREE.Mesh).geometry
+      if (g && !shared.has(g)) g.dispose()
+    })
+  }
+
+  /** Claim moment: the NodeMCU drops from above into its socket. */
+  dropModule(): void {
+    if (this.reducedMotion) return
+    this.drop = new Tween(DROP_FROM, DROP_MS, easeOutBounce)
+    this.drop.to(0, performance.now())
+    this.stage.requestRender()
+  }
+
+  /** Objects to hang the detail-view leader labels on. */
+  get anchors() {
+    return this.parts.anchors
   }
 
   private setReducedMotion(r: boolean) {
@@ -163,7 +194,11 @@ export class BoardInstance {
 
     const ex = this.explode.sample(now)
     busy ||= this.explode.active
-    for (const e of this.parts.explodables) e.obj.position.y = e.restY + e.lift * ex
+    const drop = this.drop.sample(now)
+    busy ||= this.drop.active
+    for (const e of this.parts.explodables) {
+      e.obj.position.y = e.restY + e.lift * ex + (e.obj === this.parts.module.obj ? drop : 0)
+    }
 
     // NodeMCU LED: blinks while a command from this tab is in flight, steady glow when online
     const led = this.parts.led

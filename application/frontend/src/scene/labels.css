@@ -1,0 +1,20 @@
+/* Leader labels for the detail view, set like silkscreen on the board. */
+.scene-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.scene-label {
+  font-family: var(--font, 'Bai Jamjuree', sans-serif);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--c-silk, #eeebe0);
+  padding: 0.1rem 0.4rem 0.1rem 0.5rem;
+  border-left: 1px solid var(--c-silk, #eeebe0);
+  white-space: nowrap;
+  margin: -1.4rem 0 0 1.6rem;
+  text-shadow: 0 0 6px rgb(15 42 32 / 0.9);
+}

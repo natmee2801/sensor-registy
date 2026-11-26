@@ -26,6 +26,8 @@ export class Stage {
   private applied: Tier = 'high'
   private tickers = new Set<Ticker>()
   private tierListeners = new Set<(t: Tier) => void>()
+  private afterRender = new Set<() => void>()
+  private resizeListeners = new Set<(w: number, h: number) => void>()
   private frameHandle = 0
   private wantsFrame = false
   private lastFrameMs = 0
@@ -84,6 +86,18 @@ export class Stage {
     }
   }
 
+  /** Runs after every rendered frame (overlay renderers such as CSS2D labels). */
+  addAfterRender(fn: () => void): () => void {
+    this.afterRender.add(fn)
+    return () => this.afterRender.delete(fn)
+  }
+
+  onResize(cb: (w: number, h: number) => void): () => void {
+    this.resizeListeners.add(cb)
+    cb(this.canvas.clientWidth || 1, this.canvas.clientHeight || 1)
+    return () => this.resizeListeners.delete(cb)
+  }
+
   onTierChange(cb: (t: Tier) => void): () => void {
     this.tierListeners.add(cb)
     return () => this.tierListeners.delete(cb)
@@ -107,6 +121,8 @@ export class Stage {
     this.renderer.dispose()
     this.tickers.clear()
     this.tierListeners.clear()
+    this.afterRender.clear()
+    this.resizeListeners.clear()
   }
 
   private applyTier(t: Tier) {
@@ -135,6 +151,7 @@ export class Stage {
     this.bloom?.setSize(w, h)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
+    for (const cb of this.resizeListeners ?? []) cb(w, h)
     this.requestRender()
   }
 
@@ -157,6 +174,7 @@ export class Stage {
 
     if (this.composer) this.composer.render()
     else this.renderer.render(this.scene, this.camera)
+    for (const fn of this.afterRender) fn()
     this.renders++
 
     this.wantsFrame = false
