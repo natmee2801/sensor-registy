@@ -3,20 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>ออฟไลน์ — Lumen.registry</title>
+    <meta name="theme-color" content="#0F2A20" />
+    <title>ออฟไลน์ | Wallbox</title>
     <style>
-      html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:#020617;color:#fff;display:flex;align-items:center;justify-content:center}
-      .card{max-width:540px;padding:28px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));box-shadow:0 6px 24px rgba(0,0,0,0.6);text-align:center}
-      h1{margin:0 0 8px 0;font-size:20px}
-      p{margin:0;color:#cbd5e1}
-      button{margin-top:16px;padding:8px 14px;border-radius:8px;border:0;background:#f59e0b;color:#111;font-weight:700}
+      html,body{height:100%;margin:0}
+      body{display:flex;align-items:center;justify-content:center;padding:1rem;box-sizing:border-box;background:#0F2A20;color:#EEEBE0;font-family:'Bai Jamjuree',system-ui,sans-serif;line-height:1.6}
+      .card{max-width:28rem;padding:1.4rem;border:1px solid rgb(201 194 160 / .28);border-left:3px solid #B8733A;border-radius:6px;background:#133427}
+      h1{margin:0 0 .4rem;font-size:1.25rem;font-weight:700}
+      p{margin:0;color:#C9C2A0}
+      button{margin-top:1rem;min-height:2.75rem;padding:.4rem 1.1rem;font:inherit;font-weight:700;color:#FFC56E;background:rgb(184 115 58 / .16);border:1px solid #B8733A;border-radius:4px;cursor:pointer}
+      button:focus-visible{outline:2px solid #B8733A;outline-offset:2px}
     </style>
   </head>
   <body>
     <div class="card">
-      <h1>คุณกำลังออฟไลน์</h1>
-      <p>ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ ขอลองอีกครั้งเมื่อออนไลน์</p>
-      <button onclick="location.reload()">ลองอีกครั้ง</button>
+      <h1>ต่อเซิร์ฟเวอร์ไม่ได้</h1>
+      <p>เครื่องนี้ออฟไลน์อยู่ หรือเซิร์ฟเวอร์ของ Wallbox ไม่ตอบ ตรวจการเชื่อมต่อ Wi-Fi แล้วลองใหม่</p>
+      <button type="button" onclick="location.reload()">ลองใหม่</button>
     </div>
   </body>
 </html>

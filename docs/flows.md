@@ -250,9 +250,9 @@ stateDiagram-v2
 **ลบไม่ใช่ terminal:** ตั้งแต่เพิ่ม `dev/{id}/wipe` ESP จะวนกลับเข้า `Unpaired` อัตโนมัติ (boot ใหม่ → publish hello) — เปลี่ยน "ลบแล้วต้อง flash ESP เอง" เป็น "ลบแล้วโผล่ pairing tab ทันที"
 
 **ในมุม UI:**
-- `Unpaired` → tab **Pairing**, card ลอย + ปุ่ม Claim
-- `Online*` → tab **อุปกรณ์ทั้งหมด**, จุดสีเขียว + ปุ่ม toggle ใช้ได้
-- `Offline` → tab **อุปกรณ์ทั้งหมด**, badge แดง "ออฟไลน์" + ปุ่ม toggle disable + หลอด dim
+- `Unpaired` → tab **Pairing**: NodeMCU เปล่าลอยในฉาก (LED กระพริบ) + แถวในรายการพร้อมปุ่ม "ยืนยันอุปกรณ์"; claim แล้ว NodeMCU หล่นลงบอร์ดใหม่บน rail
+- `Online*` → rail บอร์ด: บอร์ดสีปกติ, LED ฟ้าบน NodeMCU, สวิตช์ ปิด/หลอดที่1/หลอดที่2 ใช้ได้, หลอดไฟในฉากติดตาม state
+- `Offline` → บอร์ดเป็นสีเทาตาย, จอ OLED ดับ, หลอดดับ, สวิตช์ disable
 
 ## 7. SSE pipeline (โครงสร้าง realtime)
 
@@ -271,7 +271,7 @@ flowchart LR
     direction TB
     API["services/api.ts<br/>subscribeToEvents"]
     STORE["stores/devices.ts<br/>(Pinia)"]
-    UI["DeviceCard / DeviceControl /<br/>PairingCard"]
+    UI["BoardStage (three.js scene)<br/>FocusPanel / DeviceControl /<br/>PairingCard"]
     API -->|onEvent| STORE
     STORE --> UI
   end

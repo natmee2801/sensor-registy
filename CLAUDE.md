@@ -2,13 +2,15 @@
 
 ระบบควบคุมหลอดไฟผ่าน MQTT — backend เป็น single source of truth, ESP8266 firmware (NodeMCU) คุย MQTT รับคำสั่งเปิด/ปิดและส่ง ack/heartbeat กลับ. Frontend ดู realtime ผ่าน SSE
 
-**Stack:** Vue 3 (beta) + Pinia + Vite 8 (frontend) · Express 5 + Mongoose 8 + zod + mqtt (backend) · MongoDB 7 + Mosquitto 2 (Docker) · TypeScript ทั้งสองฝั่ง · ESP8266 + PlatformIO + PubSubClient + WiFiManager (firmware)
+**Stack:** Vue 3 (beta) + Pinia + Vite 8 + three.js (frontend) · Express 5 + Mongoose 8 + zod + mqtt (backend) · MongoDB 7 + Mosquitto 2 (Docker) · TypeScript ทั้งสองฝั่ง · ESP8266 + PlatformIO + PubSubClient + WiFiManager (firmware)
 
 ## Layout
 
 ```
 application/
 ├── frontend/                          Vue SPA — http://localhost:5173
+│   ├── src/scene/                     three.js scene: board รูปจริงจาก KiCad, rail/detail/pairing (ไม่ import ใน main chunk)
+│   └── public/models/                 wallbox.glb + wallbox.png + layout JSON — generate ด้วย `npm run board:export`
 └── backend/                           REST + SSE + MQTT client — http://localhost:3000
 microcontroller/
 └── automate_nodemcu_light/            ESP8266 firmware (PlatformIO)
@@ -26,6 +28,8 @@ npm --prefix application/backend run dev        # tsx watch src/server.ts
 npm --prefix application/frontend run dev       # vite
 npm --prefix application/backend run type-check # tsc --noEmit
 npm --prefix application/frontend run type-check # vue-tsc --build
+npm --prefix application/frontend test          # vitest (pure scene logic: layout parse, tiers, rail, framing…)
+npm --prefix application/frontend run board:export # KiCad 10 → public/models (kicad-cli + gltf-transform)
 
 # firmware
 cd microcontroller/automate_nodemcu_light
@@ -340,6 +344,24 @@ Cascade delete: ลบ device → ลบ logs ของ device นั้นใ�
 ### Error shape
 
 `{ error: { code, message, fields? } }` — `errorHandler.ts` map ZodError → 400, Mongoose ValidationError → 400, duplicate key 11000 → 409, NotFoundError → 404, ConflictError → 409, StateError → 409, อื่น → 500 + pino log
+
+### Frontend 3D scene
+
+ทุกหน้ามี `components/BoardStage.vue` เป็นฉากหลังถาวร — วาด wallbox PCB จริง (export จาก `hardware/wallbox-2ch/`) หนึ่งบอร์ดต่อ device. DOM (panel, ปุ่ม) ลอยอยู่ข้างบน
+
+```
+store (Pinia) ─► BoardStage ─ toBoardVisual() ─► Director ─► BoardInstance (1 ต่อ device ใน rail window)
+                    │  route → resolveView(): list | detail | pairing | notFound
+                    ├─ provide BOARD_FOCUS  (focusId, step, setFilter)  ◄── DevicesView / FocusPanel
+                    └─ provide SCENE_INSETS (panel ที่บัง canvas)        ◄── useSceneInset()
+```
+
+- three.js lazy-load ใน `BoardStage` เท่านั้น — อย่า import `@/scene/Stage|Director|boardModel` จาก view/component (จะลาก three เข้า entry chunk). Type/pure module (`sceneContext`, `boardState`, `view`, `rail`) import ได้
+- Render on demand: วาดเฉพาะตอนมี tween — idle = 0 frame. Tier `high` (bloom) / `low` / `off` (ไม่มี WebGL → `wallbox.png`) เลือกที่ `quality.ts`, auto-downgrade เมื่อเฟรมช้า
+- ไฟบนบอร์ดเปลี่ยนตาม store เท่านั้น (หลัง backend ยืนยัน) — ระหว่าง pending LED ของ NodeMCU กระพริบ
+- Chrome บน canvas เป็น `pointer-events: none` — element ที่ต้องคลิกได้ใส่ class `scene-panel`
+- `compact.ts` merge mesh ของ KiCad export ตาม material ต่อ component (~3.5k → ~70 mesh ต่อบอร์ด) — ถ้า export ใหม่แล้ว fps ตก ดู draw calls ก่อน
+- Dev-only `/__lab`: ฉากเดียวกันขับด้วย device ปลอม ไม่ต้องมี backend
 
 ## Env
 

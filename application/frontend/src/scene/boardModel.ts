@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { compactByMaterial } from './compact'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { kicadToScene } from './coords'
@@ -20,6 +21,9 @@ export interface BoardTemplate {
 let templatePromise: Promise<BoardTemplate> | null = null
 
 /** Fetch and decode the board once; every BoardInstance clones from this. */
+/** KiCad names each footprint's node by its refdes: K1, U1, R5… */
+const isComponentNode = (o: THREE.Object3D) => /^[A-Z]+\d+$/.test(o.name)
+
 export function loadBoardTemplate(base = import.meta.env.BASE_URL): Promise<BoardTemplate> {
   templatePromise ??= (async () => {
     const loader = new GLTFLoader()
@@ -32,6 +36,8 @@ export function loadBoardTemplate(base = import.meta.env.BASE_URL): Promise<Boar
     const holder = new THREE.Group()
     gltf.scene.position.set((-(x0 + x1) / 2) * MM, 0, (-(y0 + y1) / 2) * MM)
     holder.add(gltf.scene)
+    // ~3.5k meshes per board → one per material per component; keeps K1, U1… as liftable nodes
+    compactByMaterial(gltf.scene, isComponentNode)
     return { gltf: holder, layout }
   })()
   return templatePromise
@@ -298,7 +304,7 @@ export function buildBoard(t: BoardTemplate): BoardParts {
 
   const explodables: BoardParts['explodables'] = []
   pcb.traverse((o) => {
-    if (/^[A-Z]+\d+$/.test(o.name) && o.parent?.name !== o.name) {
+    if (isComponentNode(o) && o.parent?.name !== o.name) {
       explodables.push({ obj: o, restY: o.position.y, lift: liftFor(o.name) })
     }
   })
