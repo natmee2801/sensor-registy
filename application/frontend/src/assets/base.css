@@ -52,3 +52,8 @@ body {
     transition-duration: 1ms !important;
   }
 }
+
+/* DOM chrome over the 3D stage: panels catch the pointer, the gaps between them reach the canvas */
+.scene-panel {
+  pointer-events: auto;
+}
