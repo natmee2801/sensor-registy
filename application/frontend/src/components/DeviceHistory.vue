@@ -236,7 +236,7 @@ watch(refreshKey, (next, prev) => {
 
 <template>
   <section class="history" aria-labelledby="history-title">
-    <h2 id="history-title" class="history__title">ประวัติการเปลี่ยนสถานะ</h2>
+    <h2 id="history-title" class="history__title sr-only">ประวัติการเปลี่ยนสถานะ</h2>
 
     <TransitionGroup v-if="timeline.length > 0" tag="ol" name="log" class="timeline">
       <template v-for="item in timeline" :key="item.key">
@@ -307,20 +307,17 @@ watch(refreshKey, (next, prev) => {
 
 <style scoped>
 .history {
-  padding: 0.95rem 1rem 0.85rem;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  border: 1px solid var(--stroke);
-  box-shadow: var(--shadow-md);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  display: grid;
+  gap: 0.6rem;
 }
 
-.history__title {
-  margin: 0 0 0.7rem;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--text-2);
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* rail: the lamp glyph / ring of each entry sits on this line */
@@ -331,10 +328,6 @@ watch(refreshKey, (next, prev) => {
   list-style: none;
   margin: 0;
   padding: 0 0.35rem 0 0;
-  max-height: clamp(12rem, 36vh, 24rem);
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(245, 158, 11, 0.32) transparent;
 }
 
 .timeline::before {
@@ -344,28 +337,22 @@ watch(refreshKey, (next, prev) => {
   top: 0.4rem;
   bottom: 0.4rem;
   width: 1px;
-  background: var(--stroke-strong);
-}
-
-.timeline::-webkit-scrollbar { width: 6px; background: transparent; }
-.timeline::-webkit-scrollbar-thumb {
-  background: rgba(245, 158, 11, 0.32);
-  border-radius: 999px;
+  background: var(--edge-strong);
 }
 
 .timeline__day {
   position: relative;
-  margin: 0.65rem 0 0.25rem;
+  margin: 0.75rem 0 0.25rem;
   padding-left: var(--gutter);
-  font-size: 0.74rem;
+  font-size: var(--fs-small);
   font-weight: 700;
-  color: var(--muted);
+  color: var(--c-fibreglass);
 }
 .timeline__day:first-child { margin-top: 0; }
 
 .entry {
   position: relative;
-  padding: 0.42rem 0 0.42rem var(--gutter);
+  padding: 0.45rem 0 0.45rem var(--gutter);
 }
 
 .entry__head {
@@ -377,23 +364,22 @@ watch(refreshKey, (next, prev) => {
 
 /* the level is the one thing meant to be read first */
 .entry__level {
-  font-size: 1.12rem;
+  font-size: var(--fs-1);
   font-weight: 700;
   line-height: 1.25;
-  color: var(--text);
+  color: var(--c-silk);
 }
 
 .entry__title {
-  font-size: 0.86rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.35;
-  color: var(--text-2);
+  color: var(--c-silk);
 }
 
 .entry__time {
   flex: none;
-  font-size: 0.72rem;
-  color: var(--muted);
+  font-size: var(--fs-small);
+  color: var(--c-fibreglass);
   font-variant-numeric: tabular-nums;
 }
 
@@ -403,11 +389,11 @@ watch(refreshKey, (next, prev) => {
   align-items: center;
   gap: 0.15rem 0.75rem;
   margin: 0.12rem 0 0;
-  font-size: 0.74rem;
-  color: var(--muted);
+  font-size: var(--fs-small);
+  color: var(--c-fibreglass);
 }
 
-/* ---- lamp glyph: two pips = the two relays (top สว่าง, bottom หรี่) ---- */
+/* ---- lamp glyph: two pips = the two relays K1 / K2 ---- */
 .lamp {
   position: absolute;
   left: calc(var(--rail-x) - 0.45rem);
@@ -417,54 +403,49 @@ watch(refreshKey, (next, prev) => {
   gap: 0.18rem;
   width: 0.9rem;
   padding: 0.22rem 0.2rem;
-  border-radius: 0.45rem;
-  background: var(--bg-2);
-  box-shadow: 0 0 0 1px var(--stroke-strong);
+  border-radius: 3px;
+  background: var(--c-soldermask);
+  box-shadow: 0 0 0 1px var(--edge-strong);
 }
 
 .lamp__pip {
   display: block;
   height: 0.3rem;
-  border-radius: 999px;
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--stroke-strong);
+  border-radius: 1px;
+  box-shadow: inset 0 0 0 1px var(--edge-strong);
 }
 
-.lamp--high .lamp__pip {
-  background: var(--warm);
-  box-shadow: 0 0 8px rgba(252, 211, 77, 0.55);
-}
+.lamp--high .lamp__pip,
 .lamp--low .lamp__pip:last-child {
-  background: var(--accent);
-  box-shadow: 0 0 6px rgba(245, 158, 11, 0.4);
+  background: var(--c-filament);
+  box-shadow: none;
 }
-.lamp--high { box-shadow: 0 0 0 1px rgba(252, 211, 77, 0.35), 0 0 14px rgba(252, 211, 77, 0.18); }
-.lamp--unknown .lamp__pip { box-shadow: inset 0 0 0 1px var(--muted); opacity: 0.6; }
+.lamp--unknown .lamp__pip { opacity: 0.5; }
 
-.entry:has(.lamp--high) .entry__level { color: var(--warm-strong); }
-.entry:has(.lamp--low) .entry__level { color: var(--accent-strong); }
-.entry:has(.lamp--off) .entry__level { color: var(--text-2); }
+.entry:has(.lamp--high) .entry__level,
+.entry:has(.lamp--low) .entry__level { color: var(--c-filament); }
+.entry:has(.lamp--off) .entry__level { color: var(--c-fibreglass); }
 
 /* ---- ring: system events that are not a command ---- */
 .ring {
   position: absolute;
   left: calc(var(--rail-x) - 0.2rem);
-  top: 0.78rem;
+  top: 0.8rem;
   width: 0.4rem;
   height: 0.4rem;
-  border-radius: 999px;
-  background: var(--bg-2);
-  box-shadow: 0 0 0 1.5px var(--muted);
+  border-radius: 50%;
+  background: var(--c-soldermask);
+  box-shadow: 0 0 0 1.5px var(--c-fibreglass);
 }
-.ring--good { box-shadow: 0 0 0 1.5px var(--on); }
-.ring--bad { box-shadow: 0 0 0 1.5px var(--offline); }
+.ring--good { box-shadow: 0 0 0 1.5px #6fd3ff; }
+.ring--bad { box-shadow: 0 0 0 1.5px var(--c-danger); }
 
 /* ---- ack status ---- */
 .ack {
   display: inline-flex;
   align-items: center;
   gap: 0.28rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 .ack__icon {
   width: 0.78rem;
@@ -475,65 +456,43 @@ watch(refreshKey, (next, prev) => {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.ack--ok { color: var(--on-text); }
-.ack--bad { color: var(--offline-text); }
-.ack--wait { color: var(--muted); }
+.ack--ok { color: var(--c-silk); }
+.ack--bad { color: var(--c-danger); }
+.ack--wait { color: var(--c-fibreglass); }
 
 .history__empty {
   margin: 0;
-  padding: 0.4rem 0 0.2rem;
-  color: var(--text-2);
-  font-size: 0.9rem;
-  line-height: 1.5;
+  color: var(--c-fibreglass);
 }
 
 .history__more {
-  margin-top: 0.7rem;
-  width: 100%;
-  padding: 0.5rem 1rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--stroke-strong);
-  background: var(--surface-sunk);
-  color: var(--text-2);
-  font-family: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
+  justify-self: start;
+  font: inherit;
+  font-weight: 500;
+  min-height: 2.75rem;
+  padding: 0.45rem 1rem;
+  color: var(--c-silk);
+  background: transparent;
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .history__more:hover:not(:disabled) {
-  background: var(--accent-soft);
-  border-color: rgba(245, 158, 11, 0.32);
-  color: var(--warm-strong);
-}
-
-.history__more:focus-visible {
-  outline: 2px solid var(--accent-strong);
-  outline-offset: 2px;
+  border-color: var(--c-copper);
 }
 
 .history__more:disabled {
-  opacity: 0.55;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 @keyframes log-in {
-  from { opacity: 0; transform: translateY(-10px) scale(0.985); }
-}
-
-/* a new entry settles in and leaves a brief warm trace so the eye finds it */
-@keyframes log-flash {
-  from { background: rgba(252, 211, 77, 0.16); }
-  to { background: transparent; }
+  from { opacity: 0; transform: translateY(-6px); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .log-enter-active { animation: log-in var(--dur-slow) var(--ease-out); }
-  .log-enter-active.entry {
-    border-radius: var(--radius-sm);
-    animation: log-in var(--dur-slow) var(--ease-out), log-flash 1.8s ease-out;
-  }
   .log-move { transition: transform var(--dur-base) var(--ease-out); }
 }
 </style>

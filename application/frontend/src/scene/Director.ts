@@ -9,7 +9,10 @@ import type { Stage } from './Stage'
 import { Tween } from './tween'
 import type { BoardVisual } from './types'
 import type { View } from './view'
-import { framingScale, type Insets } from './framing'
+import { framingScale, REF_ASPECT, type Insets } from './framing'
+
+/** The rail and pairing poses leave wide margins round the board, so they need less free width. */
+const LIST_REF_ASPECT = 0.8
 import './labels.css'
 
 const RAIL_STEP_X = 0.16
@@ -62,6 +65,8 @@ export class Director {
   /** >1 pulls the camera back along its view line so the board fits a narrow free area. */
   private distance = 1
   private camProgress = 1
+  /** Free-width aspect each pose was framed for (see framingScale). */
+  private refAspect = LIST_REF_ASPECT
 
   private labels: CSS2DRenderer
   private labelObjects: CSS2DObject[] = []
@@ -120,6 +125,9 @@ export class Director {
     this.layout()
 
     const pose = view.kind === 'detail' ? POSES.detail : view.kind === 'pairing' ? POSES.pairing : POSES.list
+    this.refAspect = view.kind === 'detail' ? REF_ASPECT : LIST_REF_ASPECT
+    const c = this.stage.renderer.domElement
+    this.distance = framingScale(c.clientWidth || 1, c.clientHeight || 1, this.insets, this.refAspect)
     if (prev.kind === view.kind && prev.kind !== 'detail') return
     this.moveCamera(pose)
   }
@@ -300,7 +308,7 @@ export class Director {
     if (!left && !right && !top && !bottom) cam.clearViewOffset()
     else cam.setViewOffset(w, h, -(left - right) / 2, -(top - bottom) / 2, w, h)
     cam.updateProjectionMatrix()
-    this.distance = framingScale(w, h, this.insets)
+    this.distance = framingScale(w, h, this.insets, this.refAspect)
     this.applyCamera(this.camProgress)
   }
 

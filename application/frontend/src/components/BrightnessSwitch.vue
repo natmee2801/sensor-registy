@@ -1,13 +1,16 @@
 <script setup lang="ts">
 /** Three-position switch for both lamps. The board changes only once the backend confirms. */
 import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useDevicesStore } from '@/stores/devices'
 import { BRIGHTNESS_LABELS, BRIGHTNESS_LEVELS, type BrightnessLevel } from '@/types/device'
 
 const props = defineProps<{ deviceId: string }>()
 
 const store = useDevicesStore()
+const route = useRoute()
+// in the detail panel the schedule controls sit right below, so no link to them
+const inDetail = computed(() => route.name === 'device-detail')
 const level = computed(() => store.getBrightness(props.deviceId))
 const online = computed(() => store.states[props.deviceId]?.isOnline ?? false)
 const auto = computed(() => store.getDeviceMode(props.deviceId) === 'auto')
@@ -65,7 +68,7 @@ const onKey = (e: KeyboardEvent, i: number) => {
     </div>
     <p v-if="auto" class="switch__note">
       โหมดอัตโนมัติ
-      <RouterLink :to="{ name: 'device-detail', params: { id: deviceId } }" class="switch__link">ตั้งเวลาเอง</RouterLink>
+      <RouterLink v-if="!inDetail" :to="{ name: 'device-detail', params: { id: deviceId } }" class="switch__link">ตั้งเวลาเอง</RouterLink>
     </p>
     <p v-else-if="error" class="switch__note switch__note--error" role="alert">{{ error }}</p>
   </div>

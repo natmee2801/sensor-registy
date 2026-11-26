@@ -16,6 +16,8 @@ export type InsetSide = 'left' | 'right' | 'bottom'
 export interface SceneInsets {
   /** `side` is re-read on every measure, so a panel can move from the left (desktop) to the bottom (mobile). */
   register(el: HTMLElement, side: () => InsetSide): () => void
+  /** Re-measure every panel (for moves a ResizeObserver cannot see, such as a transform). */
+  refresh(): void
 }
 
 export const BOARD_FOCUS: InjectionKey<BoardFocus> = Symbol('boardFocus')
@@ -28,11 +30,15 @@ export function useBoardFocus(): BoardFocus {
 }
 
 /** Tell the stage that `el` covers one side of the canvas, so boards are framed beside it. */
-export function useSceneInset(el: Ref<HTMLElement | null>, side: InsetSide | (() => InsetSide)): void {
+export function useSceneInset(
+  el: Ref<HTMLElement | null>,
+  side: InsetSide | (() => InsetSide),
+): { refresh: () => void } {
   const insets = inject(SCENE_INSETS, null)
   let release: (() => void) | null = null
   onMounted(() => {
     if (insets && el.value) release = insets.register(el.value, typeof side === 'function' ? side : () => side)
   })
   onUnmounted(() => release?.())
+  return { refresh: () => insets?.refresh() }
 }

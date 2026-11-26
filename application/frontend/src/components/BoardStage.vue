@@ -104,6 +104,7 @@ provide(SCENE_INSETS, {
       measureInsets()
     }
   },
+  refresh: measureInsets,
 })
 
 // ---------- store → scene ----------
