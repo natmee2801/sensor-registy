@@ -1,41 +1,79 @@
+/*
+ * "The bench at night" — colours taken from the board's own materials.
+ * Mirrors TOKENS in src/lib/contrast.ts (contrast is unit-tested there).
+ */
 :root {
-  --bg: #0b0c12;
-  --bg-2: #14161f;
-  --surface: rgba(22, 24, 33, 0.82);
-  --surface-2: rgba(28, 30, 41, 0.82);
-  --surface-sunk: rgba(8, 9, 14, 0.55);
-  --stroke: rgba(255, 255, 255, 0.07);
-  --stroke-strong: rgba(255, 255, 255, 0.13);
-  --text: #f4ecdb;
-  --text-2: #c8c0ac;
-  --muted: #8a826f;
-  --accent: #f59e0b;
-  --accent-strong: #fbbf24;
-  --accent-soft: rgba(245, 158, 11, 0.18);
-  --accent-tint: rgba(245, 158, 11, 0.1);
-  --warm: #fcd34d;
-  --warm-soft: rgba(252, 211, 77, 0.14);
-  --warm-strong: #fde68a;
-  --on: #a3e635;
-  --on-text: #bef264;
-  --on-soft: rgba(163, 230, 53, 0.14);
-  --offline: #fb923c;
-  --offline-text: #fdba74;
-  --offline-soft: rgba(251, 146, 60, 0.14);
-  --danger: #f87171;
-  --danger-soft: rgba(248, 113, 113, 0.14);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32), 0 1px 1px rgba(0, 0, 0, 0.22);
-  --shadow-md: 0 4px 18px rgba(0, 0, 0, 0.38), 0 1px 3px rgba(0, 0, 0, 0.25);
-  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.5), 0 4px 8px rgba(0, 0, 0, 0.28);
-  --radius-sm: 0.6rem;
-  --radius-md: 0.85rem;
-  --radius-lg: 1.4rem;
-  --radius-xl: 1.75rem;
-  --font: 'Plus Jakarta Sans', 'Noto Sans Thai', system-ui, sans-serif;
+  /* palette */
+  --c-soldermask: #0f2a20;
+  --c-fibreglass: #c9c2a0;
+  --c-copper: #b8733a;
+  --c-filament: #ffc56e; /* on-state only, never chrome */
+  --c-silk: #eeebe0;
+  --c-dead: #5e6a6e;
+  --c-danger: #c2554a;
+
+  /* surfaces */
+  --surface-panel: rgb(15 42 32 / 0.86);
+  --surface-inset: rgb(0 0 0 / 0.22);
+  --edge: rgb(201 194 160 / 0.18);
+  --edge-strong: rgb(201 194 160 / 0.32);
+  --copper-tint: rgb(184 115 58 / 0.14);
+  --filament-tint: rgb(255 197 110 / 0.1);
+  --danger-tint: rgb(194 85 74 / 0.14);
+
+  /* type: Bai Jamjuree only, 1.25 scale from 15px */
+  --font: 'Bai Jamjuree', 'Noto Sans Thai', system-ui, sans-serif;
+  --fs-0: 0.9375rem; /* 15px body */
+  --fs-1: 1.1719rem; /* 18.75 */
+  --fs-2: 1.4648rem; /* 23.4 */
+  --fs-3: 1.8311rem; /* 29.3 */
+  --fs-4: 2.2888rem; /* 36.6 */
+  --fs-5: 2.861rem; /* 45.8 */
+  --fs-small: 0.8125rem; /* 13px meta */
+
+  /* shape: small radii; panels are flat, controls are slightly rounded */
+  --radius-sm: 0.3rem;
+  --radius-md: 0.5rem;
+
   /* motion: one easing family so everything settles the same way */
   --ease-out: cubic-bezier(0.16, 0.84, 0.26, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --dur-quick: 160ms;
   --dur-base: 300ms;
   --dur-slow: 520ms;
+
+  /*
+   * Legacy names, mapped onto the new palette so components restyled in later
+   * tasks keep rendering in the meantime. Removed once nothing references them.
+   */
+  --bg: var(--c-soldermask);
+  --bg-2: var(--c-soldermask);
+  --surface: var(--surface-panel);
+  --surface-2: var(--surface-panel);
+  --surface-sunk: var(--surface-inset);
+  --stroke: var(--edge);
+  --stroke-strong: var(--edge-strong);
+  --text: var(--c-silk);
+  --text-2: var(--c-fibreglass);
+  --muted: var(--c-fibreglass);
+  --accent: var(--c-copper);
+  --accent-strong: var(--c-copper);
+  --accent-soft: var(--copper-tint);
+  --accent-tint: var(--copper-tint);
+  --warm: var(--c-filament);
+  --warm-soft: var(--filament-tint);
+  --warm-strong: var(--c-filament);
+  --on: var(--c-filament);
+  --on-text: var(--c-filament);
+  --on-soft: var(--filament-tint);
+  --offline: var(--c-dead);
+  --offline-text: var(--c-fibreglass);
+  --offline-soft: rgb(94 106 110 / 0.2);
+  --danger: var(--c-danger);
+  --danger-soft: var(--danger-tint);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --radius-lg: var(--radius-md);
+  --radius-xl: var(--radius-md);
 }

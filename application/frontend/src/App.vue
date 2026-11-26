@@ -40,9 +40,6 @@ onUnmounted(() => {
     <transition name="fade" appear>
       <SplashScreen v-if="showSplash" class="splash-root" />
     </transition>
-    <div class="page__wash page__wash--1" aria-hidden="true" />
-    <div class="page__wash page__wash--2" aria-hidden="true" />
-
     <div class="page__shell">
       <AppNav />
       <RouterView v-slot="{ Component }">
@@ -90,29 +87,4 @@ onUnmounted(() => {
   margin: 0 auto;
 }
 
-.page__wash {
-  position: fixed;
-  border-radius: 50%;
-  filter: blur(120px);
-  z-index: -1;
-  pointer-events: none;
-}
-
-.page__wash--1 {
-  top: -22vh;
-  left: -12vw;
-  width: min(48rem, 95vw);
-  height: min(48rem, 95vw);
-  background: radial-gradient(circle, rgba(252, 211, 77, 0.22), transparent 65%);
-  opacity: 0.85;
-}
-
-.page__wash--2 {
-  bottom: -24vh;
-  right: -16vw;
-  width: min(42rem, 90vw);
-  height: min(42rem, 90vw);
-  background: radial-gradient(circle, rgba(234, 88, 12, 0.18), transparent 65%);
-  opacity: 0.85;
-}
 </style>
