@@ -9,6 +9,7 @@ import type { Stage } from './Stage'
 import { Tween } from './tween'
 import type { BoardVisual } from './types'
 import type { View } from './view'
+import { framingScale, type Insets } from './framing'
 import './labels.css'
 
 const RAIL_STEP_X = 0.16
@@ -41,12 +42,7 @@ interface RailEntry {
   s: Tween
 }
 
-export interface Insets {
-  left: number
-  right: number
-  top: number
-  bottom: number
-}
+export type { Insets } from './framing'
 
 /** Places boards on the rail, moves the camera between views and plays the set pieces. */
 export class Director {
@@ -63,6 +59,9 @@ export class Director {
   private camTo: Pose = { pos: POSES.list.pos.clone(), target: POSES.list.target.clone() }
   private camT = new Tween(1, CAMERA_MS, easeInOutCubic)
   private insets: Insets = { left: 0, right: 0, top: 0, bottom: 0 }
+  /** >1 pulls the camera back along its view line so the board fits a narrow free area. */
+  private distance = 1
+  private camProgress = 1
 
   private labels: CSS2DRenderer
   private labelObjects: CSS2DObject[] = []
@@ -288,8 +287,10 @@ export class Director {
 
   private applyCamera(t: number) {
     const cam = this.stage.camera
+    this.camProgress = t
     cam.position.lerpVectors(this.camFrom.pos, this.camTo.pos, t)
     this.lastTarget.lerpVectors(this.camFrom.target, this.camTo.target, t)
+    if (this.distance !== 1) cam.position.sub(this.lastTarget).multiplyScalar(this.distance).add(this.lastTarget)
     cam.lookAt(this.lastTarget)
   }
 
@@ -299,6 +300,8 @@ export class Director {
     if (!left && !right && !top && !bottom) cam.clearViewOffset()
     else cam.setViewOffset(w, h, -(left - right) / 2, -(top - bottom) / 2, w, h)
     cam.updateProjectionMatrix()
+    this.distance = framingScale(w, h, this.insets)
+    this.applyCamera(this.camProgress)
   }
 
   private tick = (now: number): boolean => {

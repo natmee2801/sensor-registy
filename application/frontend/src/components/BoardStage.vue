@@ -41,7 +41,15 @@ const onMotionChange = () => {
 // ---------- rail focus ----------
 const focusId = ref<string | null>(null)
 let focusIndex = 0
-const ids = computed(() => deviceList.value.map((d) => d.id))
+const filter = ref<string[] | null>(null)
+const railDevices = computed(() => {
+  const f = filter.value
+  if (!f) return deviceList.value
+  const keep = new Set(f)
+  return deviceList.value.filter((d) => keep.has(d.id))
+})
+const ids = computed(() => railDevices.value.map((d) => d.id))
+const allIds = computed(() => deviceList.value.map((d) => d.id))
 watch(
   ids,
   (list) => {
@@ -60,7 +68,10 @@ const step = (delta: 1 | -1) => {
   const next = ids.value[focusIndex + delta]
   if (next) setFocus(next)
 }
-provide(BOARD_FOCUS, { focusId, setFocus, step })
+const setFilter = (next: string[] | null) => {
+  filter.value = next
+}
+provide(BOARD_FOCUS, { focusId, setFocus, step, railIds: ids, setFilter })
 
 // ---------- panel insets ----------
 const panels = new Map<HTMLElement, () => InsetSide>()
@@ -97,7 +108,7 @@ provide(SCENE_INSETS, {
 
 // ---------- store → scene ----------
 const visuals = computed<Record<string, BoardVisual>>(() =>
-  Object.fromEntries(deviceList.value.map((d) => [d.id, toBoardVisual(d, store.isPending(d.id))])),
+  Object.fromEntries(railDevices.value.map((d) => [d.id, toBoardVisual(d, store.isPending(d.id))])),
 )
 
 const view = computed<View>(() =>
@@ -113,7 +124,7 @@ const view = computed<View>(() =>
   ),
 )
 
-const syncScene = () => director.value?.sync(deviceList.value, visuals.value, unclaimedList.value)
+const syncScene = () => director.value?.sync(railDevices.value, visuals.value, unclaimedList.value)
 watch([visuals, unclaimedList], syncScene)
 watch(view, (v) => director.value?.go(v))
 
@@ -135,7 +146,7 @@ watch(
 )
 
 // the device open in detail was removed (here or elsewhere): back to the rail
-watch(ids, (now, before) => {
+watch(allIds, (now, before) => {
   const id = typeof route.params.id === 'string' ? route.params.id : null
   if (route.name === 'device-detail' && id && before?.includes(id) && !now.includes(id)) {
     void router.replace({ name: 'devices' })

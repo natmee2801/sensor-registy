@@ -5,6 +5,10 @@ export interface BoardFocus {
   focusId: Ref<string | null>
   setFocus(id: string): void
   step(delta: 1 | -1): void
+  /** Ids the rail shows, in order (search narrows it). */
+  railIds: Readonly<Ref<string[]>>
+  /** null shows every device. */
+  setFilter(ids: string[] | null): void
 }
 
 export type InsetSide = 'left' | 'right' | 'bottom'
