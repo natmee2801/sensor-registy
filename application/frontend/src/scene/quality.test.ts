@@ -50,4 +50,12 @@ describe('QualityGovernor', () => {
   it('goes off when a context restore fails', () => {
     expect(new QualityGovernor('low').contextRestoreFailed()).toBe('off')
   })
+
+  it('takes a tier set by hand and governs from there', () => {
+    const g = new QualityGovernor('high')
+    g.set('low')
+    expect(g.tier).toBe('low')
+    g.set('high')
+    expect(feed(g, 200, 40)).toBe('low')
+  })
 })

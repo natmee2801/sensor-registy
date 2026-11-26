@@ -1,0 +1,187 @@
+import * as THREE from 'three'
+import { buildBoard, DEAD_BOARD, type BoardParts, type BoardTemplate, type BulbParts } from './boardModel'
+import { createOledTexture, drawOled, type OledTexture } from './oledTexture'
+import type { Stage } from './Stage'
+import { Tween } from './tween'
+import type { BoardVisual } from './types'
+
+const BULB_MS = 420
+const DEAD_MS = 600
+const EXPLODE_MS = 900
+const CLICK_MS = 90
+const CLICK_DEPTH = 0.0004
+const LIGHT_ON = 0.12
+const FILAMENT_ON = 5
+const GLASS_ON = 0.18
+const SPRITE_ON = 0.6
+const BLINK_PERIOD_MS = 250 // 4 Hz
+
+type Out = 'out1' | 'out2'
+
+/** One live board in the scene. Feed it BoardVisuals; it animates towards them. */
+export class BoardInstance {
+  readonly root: THREE.Group
+  readonly id: string
+  private parts: BoardParts
+  private oled: OledTexture
+  private visual: BoardVisual | null = null
+  private reducedMotion = false
+  private lightsEnabled = true
+  private bulb = { out1: new Tween(0, BULB_MS), out2: new Tween(0, BULB_MS) }
+  private dead = new Tween(0, DEAD_MS)
+  private explode = new Tween(0, EXPLODE_MS)
+  private dim = new Tween(0, 500)
+  private clickAt: Record<Out, number> = { out1: -1, out2: -1 }
+  private removeTicker: () => void
+  private removeTierListener: () => void
+
+  constructor(
+    template: BoardTemplate,
+    private readonly stage: Stage,
+    id: string,
+  ) {
+    this.id = id
+    this.parts = buildBoard(template)
+    this.root = this.parts.root
+    this.root.userData.deviceId = id
+    this.root.traverse((o) => (o.userData.deviceId = id))
+
+    this.oled = createOledTexture()
+    const screenMat = this.parts.screen.material as THREE.MeshBasicMaterial
+    screenMat.map = this.oled.texture
+    screenMat.needsUpdate = true
+
+    this.applyTier(stage.tier)
+    this.removeTierListener = stage.onTierChange((t) => this.applyTier(t))
+    this.removeTicker = stage.addTicker(this.tick)
+  }
+
+  apply(v: BoardVisual, opts: { reducedMotion: boolean }): void {
+    const prev = this.visual
+    this.visual = v
+    this.setReducedMotion(opts.reducedMotion)
+    const now = performance.now()
+    for (const o of ['out1', 'out2'] as const) {
+      const on = v.bulbs[o]
+      this.bulb[o].to(on ? 1 : 0, now)
+      if (prev && prev.bulbs[o] !== on && !this.reducedMotion) this.clickAt[o] = now
+    }
+    this.dead.to(v.online ? 0 : 1, now)
+    if (!prev || prev.oled.on !== v.oled.on || prev.oled.lines.join('\n') !== v.oled.lines.join('\n')) {
+      drawOled(this.oled, v.oled)
+    }
+    this.stage.requestRender()
+  }
+
+  /** 0 = assembled, 1 = exploded view; values above 1 are used by the load assembly. */
+  setExplode(amount: number, durationMs?: number): void {
+    const t = durationMs === undefined ? this.explode : new Tween(this.explode.value, durationMs)
+    if (t !== this.explode) this.explode = t
+    this.explode.to(amount, performance.now())
+    this.stage.requestRender()
+  }
+
+  /** Dim a board that is not in focus on the rail (0 = full, 1 = dimmed). */
+  setDim(amount: number): void {
+    this.dim.to(amount, performance.now())
+    this.stage.requestRender()
+  }
+
+  /** Only the focused board carries real point lights; neighbours glow with sprites. */
+  setLightsEnabled(on: boolean): void {
+    this.lightsEnabled = on
+    this.applyTier(this.stage.tier)
+    this.stage.requestRender()
+  }
+
+  dispose(): void {
+    this.removeTicker()
+    this.removeTierListener()
+    this.root.removeFromParent()
+    this.oled.texture.dispose()
+    const seen = new Set<THREE.Material>()
+    this.root.traverse((o) => {
+      const mesh = o as THREE.Mesh
+      if (!mesh.material) return
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        if (!seen.has(m)) {
+          seen.add(m)
+          m.dispose()
+        }
+      }
+    })
+    // procedural geometries are per instance; the KiCad meshes are shared with the template
+    for (const g of [this.parts.bulbs.out1.group, this.parts.bulbs.out2.group]) {
+      g.traverse((o) => (o as THREE.Mesh).geometry?.dispose())
+    }
+  }
+
+  private setReducedMotion(r: boolean) {
+    if (r === this.reducedMotion) return
+    this.reducedMotion = r
+    const d = (ms: number) => (r ? 0 : ms)
+    this.bulb = { out1: new Tween(this.bulb.out1.value, d(BULB_MS)), out2: new Tween(this.bulb.out2.value, d(BULB_MS)) }
+    this.dead = new Tween(this.dead.value, d(DEAD_MS))
+    this.explode = new Tween(this.explode.value, d(EXPLODE_MS))
+    this.dim = new Tween(this.dim.value, d(500))
+  }
+
+  private applyTier(tier: string) {
+    for (const b of [this.parts.bulbs.out1, this.parts.bulbs.out2]) {
+      b.light.visible = tier === 'high' && this.lightsEnabled
+      b.sprite.visible = tier !== 'high' || !this.lightsEnabled
+    }
+  }
+
+  private tick = (now: number): boolean => {
+    let busy = false
+    const v = this.visual
+
+    for (const o of ['out1', 'out2'] as const) {
+      const level = this.bulb[o].sample(now) * (1 - 0.55 * this.dim.value)
+      busy ||= this.bulb[o].active
+      this.paintBulb(this.parts.bulbs[o], level)
+
+      const relay = this.parts.relays[o]
+      if (relay) {
+        const t = this.clickAt[o] < 0 ? 1 : (now - this.clickAt[o]) / CLICK_MS
+        relay.position.y = this.parts.relayRestY[o] - (t < 1 ? Math.sin(Math.PI * t) * CLICK_DEPTH : 0)
+        if (t < 1) busy = true
+        else this.clickAt[o] = -1
+      }
+    }
+
+    const dead = this.dead.sample(now)
+    const dim = this.dim.sample(now)
+    busy ||= this.dead.active || this.dim.active
+    const towardsDead = dead * 0.7
+    const darken = 1 - 0.45 * dim
+    for (const { mat, base } of this.parts.tintables) {
+      mat.color.copy(base).lerp(DEAD_BOARD, towardsDead).multiplyScalar(darken)
+    }
+    ;(this.parts.screen.material as THREE.MeshBasicMaterial).color.setScalar((1 - dead) * darken)
+
+    const ex = this.explode.sample(now)
+    busy ||= this.explode.active
+    for (const e of this.parts.explodables) e.obj.position.y = e.restY + e.lift * ex
+
+    // NodeMCU LED: blinks while a command from this tab is in flight, steady glow when online
+    const led = this.parts.led
+    if (v?.pending) {
+      led.emissiveIntensity = Math.floor(now / (BLINK_PERIOD_MS / 2)) % 2 === 0 ? 4 : 0.15
+      busy = true
+    } else {
+      led.emissiveIntensity = v?.online ? 0.5 : 0
+    }
+
+    return busy
+  }
+
+  private paintBulb(b: BulbParts, level: number) {
+    b.light.intensity = LIGHT_ON * level
+    b.filament.emissiveIntensity = FILAMENT_ON * level
+    b.glass.emissiveIntensity = GLASS_ON * level
+    b.glass.opacity = 0.22 + 0.2 * level
+    ;(b.sprite.material as THREE.SpriteMaterial).opacity = SPRITE_ON * level
+  }
+}

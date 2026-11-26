@@ -32,6 +32,29 @@ const children = (node: SExpr, head: string): SExpr[][] =>
 const num = (v: SExpr | undefined, fallback = 0): number =>
   typeof v === 'string' ? Number(v) : fallback
 
+const round = (v: number) => Math.round(v * 1000) / 1000
+
+/** Footprint-local rect corners → axis-aligned board rect. KiCad rotates counter-clockwise on a y-down page. */
+const bodyRect = (p: FootprintPlacement, s: SExpr[], e: SExpr[]) => {
+  const rad = (p.rot * Math.PI) / 180
+  const cos = Math.cos(rad)
+  const sin = Math.sin(rad)
+  const corners = [
+    [num(s[1]), num(s[2])],
+    [num(e[1]), num(s[2])],
+    [num(s[1]), num(e[2])],
+    [num(e[1]), num(e[2])],
+  ].map(([lx, ly]) => [p.x + lx! * cos + ly! * sin, p.y - lx! * sin + ly! * cos] as const)
+  const xs = corners.map((c) => c[0])
+  const ys = corners.map((c) => c[1])
+  return {
+    x0: round(Math.min(...xs)),
+    y0: round(Math.min(...ys)),
+    x1: round(Math.max(...xs)),
+    y1: round(Math.max(...ys)),
+  }
+}
+
 export function parseKicadLayout(src: string): BoardLayout {
   const root = parse(src)
 
@@ -63,7 +86,10 @@ export function parseKicadLayout(src: string): BoardLayout {
     const refProp = children(fp, 'property').find((p) => p[1] === 'Reference')
     const ref = refProp?.[2]
     if (!at || typeof ref !== 'string') continue
-    footprints[ref] = { ref, x: num(at[1]), y: num(at[2]), rot: num(at[3]) }
+    const placement: FootprintPlacement = { ref, x: num(at[1]), y: num(at[2]), rot: num(at[3]) }
+    const fab = children(fp, 'fp_rect').find((r) => children(r, 'layer')[0]?.[1] === 'F.Fab')
+    if (fab) placement.body = bodyRect(placement, children(fab, 'start')[0]!, children(fab, 'end')[0]!)
+    footprints[ref] = placement
   }
 
   return { outline, thicknessMm, footprints }

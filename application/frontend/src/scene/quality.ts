@@ -33,6 +33,13 @@ export class QualityGovernor {
     return this.current
   }
 
+  /** Override the tier (scene lab, or the stage restoring after a context loss). */
+  set(t: Tier): void {
+    this.current = t
+    this.windowMs = 0
+    this.windowFrames = 0
+  }
+
   frame(dtMs: number): Tier {
     if (this.current !== 'high') return this.current
     this.windowMs += dtMs

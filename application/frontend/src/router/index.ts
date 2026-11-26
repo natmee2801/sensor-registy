@@ -15,6 +15,10 @@ const router = createRouter({
       component: () => import('@/views/DeviceDetailView.vue'),
       props: true,
     },
+    // dev-only scene mockup with fake devices; not part of production builds
+    ...(import.meta.env.DEV
+      ? [{ path: '/__lab', name: 'scene-lab', component: () => import('@/views/SceneLab.vue') }]
+      : []),
     {
       path: '/:pathMatch(.*)*',
       redirect: { name: 'devices' },

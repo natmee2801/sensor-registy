@@ -5,6 +5,8 @@ export interface FootprintPlacement {
   y: number
   /** degrees, counter-clockwise as KiCad stores it */
   rot: number
+  /** F.Fab body rectangle in board mm, when the footprint has one */
+  body?: { x0: number; y0: number; x1: number; y1: number }
 }
 
 /** Everything the scene needs to draw one board. Derived from store state only. */
