@@ -66,6 +66,19 @@ const pairingCount = computed(() => visibleUnclaimed.value.length)
 
 const selectedSession = ref<PairingSession | null>(null)
 
+// ?claim=<mac> (from the "ยืนยันเลย" notification) opens the form for that board
+watch(
+  [() => route.query.claim, unclaimedList],
+  ([mac]) => {
+    if (typeof mac !== 'string') return
+    const session = unclaimedList.value.find((x) => x.mac === mac)
+    if (session) selectedSession.value = session
+    const { claim: _claim, ...rest } = route.query
+    router.replace({ query: rest })
+  },
+  { immediate: true },
+)
+
 // ---------- keep the boards clear of the panels ----------
 const MOBILE = window.matchMedia('(max-width: 640px)')
 const bottomPanel = ref<HTMLElement | null>(null)
