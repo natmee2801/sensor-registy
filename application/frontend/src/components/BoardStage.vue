@@ -125,8 +125,16 @@ const view = computed<View>(() =>
   ),
 )
 
-const syncScene = () => director.value?.sync(railDevices.value, visuals.value, unclaimedList.value)
-watch([visuals, unclaimedList], syncScene)
+// same rule as the pairing list: sessions silent for 5 min are gone; re-check as they age
+const PAIR_HIDE_MS = 5 * 60 * 1000
+const nowTick = ref(Date.now())
+const pairTick = setInterval(() => (nowTick.value = Date.now()), 10_000)
+const visibleUnclaimed = computed(() =>
+  unclaimedList.value.filter((s) => nowTick.value - new Date(s.lastSeenAt).getTime() < PAIR_HIDE_MS),
+)
+
+const syncScene = () => director.value?.sync(railDevices.value, visuals.value, visibleUnclaimed.value)
+watch([visuals, visibleUnclaimed], syncScene)
 watch(view, (v) => director.value?.go(v))
 
 // a claimed ESP: its pairing session disappears while a device with its MAC appears
@@ -246,6 +254,7 @@ onUnmounted(() => {
   motionQuery.removeEventListener('change', onMotionChange)
   window.removeEventListener('resize', measureInsets)
   panelObserver.disconnect()
+  clearInterval(pairTick)
   teardown()
 })
 </script>
