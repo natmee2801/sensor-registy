@@ -64,6 +64,14 @@ const setFocus = (id: string) => {
   focusIndex = i
   focusId.value = id
 }
+// the board opened in detail stays the focused one when going back to the rail (also after a deep link)
+watch(
+  [() => (route.name === 'device-detail' ? String(route.params.id) : null), ids],
+  ([id]) => {
+    if (id && id !== focusId.value) setFocus(id)
+  },
+  { immediate: true },
+)
 const step = (delta: 1 | -1) => {
   const next = ids.value[focusIndex + delta]
   if (next) setFocus(next)

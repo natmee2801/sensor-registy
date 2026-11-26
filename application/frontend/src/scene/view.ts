@@ -43,3 +43,11 @@ export function detectClaims(
   }
   return out
 }
+
+/** Whether two resolved views put the camera in the same place (list focus moves the rail, not the camera). */
+export function sameView(a: View, b: View): boolean {
+  if (a.kind !== b.kind) return false
+  if (a.kind === 'detail' && b.kind === 'detail') return a.id === b.id
+  if (a.kind === 'notFound' && b.kind === 'notFound') return a.id === b.id
+  return true
+}

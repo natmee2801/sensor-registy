@@ -9,7 +9,7 @@ const BULB_MS = 420
 const DEAD_MS = 600
 const EXPLODE_MS = 900
 const CLICK_MS = 90
-const CLICK_DEPTH = 0.0004
+const CLICK_DEPTH = 0.0012 // 1.2 mm: the smallest dip still visible at the rail pose
 const LIGHT_ON = 0.12
 const FILAMENT_ON = 5
 const GLASS_ON = 0.18
@@ -167,6 +167,8 @@ export class BoardInstance {
   private tick = (now: number): boolean => {
     let busy = false
     const v = this.visual
+    // relay dips are added in the explode pass below, which owns every part's y
+    const click = new Map<THREE.Object3D, number>()
 
     for (const o of ['out1', 'out2'] as const) {
       const level = this.bulb[o].sample(now) * (1 - 0.55 * this.dim.value)
@@ -176,7 +178,7 @@ export class BoardInstance {
       const relay = this.parts.relays[o]
       if (relay) {
         const t = this.clickAt[o] < 0 ? 1 : (now - this.clickAt[o]) / CLICK_MS
-        relay.position.y = this.parts.relayRestY[o] - (t < 1 ? Math.sin(Math.PI * t) * CLICK_DEPTH : 0)
+        if (t < 1) click.set(relay, -Math.sin(Math.PI * t) * CLICK_DEPTH)
         if (t < 1) busy = true
         else this.clickAt[o] = -1
       }
@@ -197,7 +199,8 @@ export class BoardInstance {
     const drop = this.drop.sample(now)
     busy ||= this.drop.active
     for (const e of this.parts.explodables) {
-      e.obj.position.y = e.restY + e.lift * ex + (e.obj === this.parts.module.obj ? drop : 0)
+      e.obj.position.y =
+        e.restY + e.lift * ex + (e.obj === this.parts.module.obj ? drop : 0) + (click.get(e.obj) ?? 0)
     }
 
     // NodeMCU LED: blinks while a command from this tab is in flight, steady glow when online

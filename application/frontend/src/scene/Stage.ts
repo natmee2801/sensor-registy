@@ -14,6 +14,9 @@ export type Ticker = (nowMs: number) => boolean
  * Owns the renderer, camera and frame loop. Renders on demand: nothing is drawn while
  * no ticker is busy and nobody asked for a frame, so an idle page costs no GPU time.
  */
+/** How long a lost WebGL context gets to come back before the static image takes over. */
+const RESTORE_TIMEOUT_MS = 3000
+
 export class Stage {
   readonly scene = new THREE.Scene()
   readonly camera = new THREE.PerspectiveCamera(32, 1, 0.005, 20)
@@ -26,6 +29,7 @@ export class Stage {
   private applied: Tier = 'high'
   private tickers = new Set<Ticker>()
   private tierListeners = new Set<(t: Tier) => void>()
+  private restoreTimer = 0
   private afterRender = new Set<() => void>()
   private resizeListeners = new Set<(w: number, h: number) => void>()
   private frameHandle = 0
@@ -112,6 +116,7 @@ export class Stage {
   }
 
   dispose(): void {
+    clearTimeout(this.restoreTimer)
     cancelAnimationFrame(this.frameHandle)
     this.resizeObserver.disconnect()
     this.canvas.removeEventListener('webglcontextlost', this.onContextLost)
@@ -186,10 +191,21 @@ export class Stage {
     cancelAnimationFrame(this.frameHandle)
     this.frameHandle = 0
     const t = this.governor.contextLost()
-    if (t === 'off') for (const cb of this.tierListeners) cb('off')
+    if (t === 'off') return this.goOff()
+    // browsers may never restore (mobile Safari, GPU reset): give it a moment, then fall back
+    clearTimeout(this.restoreTimer)
+    this.restoreTimer = window.setTimeout(() => {
+      this.governor.contextRestoreFailed()
+      this.goOff()
+    }, RESTORE_TIMEOUT_MS)
+  }
+
+  private goOff() {
+    for (const cb of this.tierListeners) cb('off')
   }
 
   private onContextRestored = () => {
+    clearTimeout(this.restoreTimer)
     this.applyTier(this.governor.tier)
     this.requestRender()
   }

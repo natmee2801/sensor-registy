@@ -8,8 +8,9 @@ import { clampFocus, railWindow } from './rail'
 import type { Stage } from './Stage'
 import { Tween } from './tween'
 import type { BoardVisual } from './types'
-import type { View } from './view'
+import { sameView, type View } from './view'
 import { framingScale, REF_ASPECT, type Insets } from './framing'
+import { CameraRig } from './cameraRig'
 
 /** The rail and pairing poses leave wide margins round the board, so they need less free width. */
 const LIST_REF_ASPECT = 0.8
@@ -58,13 +59,11 @@ export class Director {
   private visuals: Record<string, BoardVisual> = {}
   private unclaimed: PairingSession[] = []
 
-  private camFrom: Pose = { pos: POSES.list.pos.clone(), target: POSES.list.target.clone() }
-  private camTo: Pose = { pos: POSES.list.pos.clone(), target: POSES.list.target.clone() }
+  private rig = new CameraRig(POSES.list)
+  /** Claimed device whose NodeMCU still has to drop in, once its board is on the rail. */
+  private pendingDrop: string | null = null
   private camT = new Tween(1, CAMERA_MS, easeInOutCubic)
   private insets: Insets = { left: 0, right: 0, top: 0, bottom: 0 }
-  /** >1 pulls the camera back along its view line so the board fits a narrow free area. */
-  private distance = 1
-  private camProgress = 1
   /** Free-width aspect each pose was framed for (see framingScale). */
   private refAspect = LIST_REF_ASPECT
 
@@ -127,9 +126,15 @@ export class Director {
     const pose = view.kind === 'detail' ? POSES.detail : view.kind === 'pairing' ? POSES.pairing : POSES.list
     this.refAspect = view.kind === 'detail' ? REF_ASPECT : LIST_REF_ASPECT
     const c = this.stage.renderer.domElement
-    this.distance = framingScale(c.clientWidth || 1, c.clientHeight || 1, this.insets, this.refAspect)
-    if (prev.kind === view.kind && prev.kind !== 'detail') return
-    this.moveCamera(pose)
+    const distance = framingScale(c.clientWidth || 1, c.clientHeight || 1, this.insets, this.refAspect)
+    // a re-resolved identical view (every SSE update re-creates it) must not restart the flight
+    if (sameView(prev, view)) {
+      if (distance !== this.rig.distance) this.rig.distance = distance
+      this.applyCamera(this.rig.progress)
+      this.stage.requestRender()
+      return
+    }
+    this.moveCamera(pose, distance)
   }
 
   focused(): string | null {
@@ -148,9 +153,10 @@ export class Director {
 
   /** A claimed ESP becomes a board: focus it and drop its NodeMCU into the socket. */
   playClaimDrop(deviceId: string): void {
+    // a claim usually lands while the pairing view (no rail) is still up: drop once the board exists
+    this.pendingDrop = deviceId
     this.setFocus(deviceId)
     this.layout()
-    this.rail.get(deviceId)?.board.dropModule()
   }
 
   /** Device id of the board under a canvas point, if any. */
@@ -216,6 +222,10 @@ export class Director {
       e.board.setDim(isFocus ? 0 : 1)
       e.board.setLightsEnabled(isFocus)
       e.board.setExplode(isFocus && this.view.kind === 'detail' ? 1 : 0)
+      if (this.pendingDrop === id) {
+        this.pendingDrop = null
+        e.board.dropModule()
+      }
     }
 
     this.syncPairingNodes(pairing)
@@ -264,15 +274,14 @@ export class Director {
     }
   }
 
-  private moveCamera(pose: Pose) {
+  private moveCamera(pose: Pose, distance: number) {
     if (this.opts.reducedMotion) {
       // cut with a short crossfade instead of flying
       const canvas = this.stage.renderer.domElement
       canvas.style.transition = `opacity ${CROSSFADE_MS / 2}ms linear`
       canvas.style.opacity = '0'
       setTimeout(() => {
-        this.camFrom = { pos: pose.pos.clone(), target: pose.target.clone() }
-        this.camTo = { pos: pose.pos.clone(), target: pose.target.clone() }
+        this.rig.cut(pose, distance)
         this.camT = new Tween(1, 0)
         this.applyCamera(1)
         this.stage.requestRender()
@@ -280,26 +289,17 @@ export class Director {
       }, CROSSFADE_MS / 2)
       return
     }
-    const cam = this.stage.camera
-    this.camFrom = { pos: cam.position.clone(), target: this.currentTarget() }
-    this.camTo = { pos: pose.pos.clone(), target: pose.target.clone() }
+    this.rig.start(pose, distance)
     this.camT = new Tween(0, CAMERA_MS, easeInOutCubic)
     this.camT.to(1, performance.now())
     this.stage.requestRender()
   }
 
-  private lastTarget = POSES.list.target.clone()
-  private currentTarget() {
-    return this.lastTarget.clone()
-  }
-
   private applyCamera(t: number) {
     const cam = this.stage.camera
-    this.camProgress = t
-    cam.position.lerpVectors(this.camFrom.pos, this.camTo.pos, t)
-    this.lastTarget.lerpVectors(this.camFrom.target, this.camTo.target, t)
-    if (this.distance !== 1) cam.position.sub(this.lastTarget).multiplyScalar(this.distance).add(this.lastTarget)
-    cam.lookAt(this.lastTarget)
+    const { pos, target } = this.rig.at(t)
+    cam.position.copy(pos)
+    cam.lookAt(target)
   }
 
   private applyInsets(w: number, h: number) {
@@ -308,8 +308,8 @@ export class Director {
     if (!left && !right && !top && !bottom) cam.clearViewOffset()
     else cam.setViewOffset(w, h, -(left - right) / 2, -(top - bottom) / 2, w, h)
     cam.updateProjectionMatrix()
-    this.distance = framingScale(w, h, this.insets, this.refAspect)
-    this.applyCamera(this.camProgress)
+    this.rig.distance = framingScale(w, h, this.insets, this.refAspect)
+    this.applyCamera(this.rig.progress)
   }
 
   private tick = (now: number): boolean => {
