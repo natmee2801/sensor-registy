@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Dev-only mockup: the real scene driven by fake devices, no backend or ESP needed.
-import { onMounted, onUnmounted, reactive, ref, shallowRef } from 'vue'
+import { nextTick, onMounted, onUnmounted, reactive, ref, shallowRef } from 'vue'
 import {
   createDefaultState,
   type BrightnessLevel,
@@ -13,6 +13,7 @@ import { Director } from '@/scene/Director'
 import { toBoardVisual } from '@/scene/boardState'
 import type { Tier } from '@/scene/quality'
 import type { View } from '@/scene/view'
+import PairingCard from '@/components/PairingCard.vue'
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
@@ -107,10 +108,67 @@ const announce = () => {
   })
   push()
 }
-const claim = () => {
-  const s = unclaimed.shift()
+// pairing mockup: the real PairingCard rows + a copy of the claim dialog (the real one calls the backend)
+const claiming = ref<PairingSession | null>(null)
+const claimLocation = ref('')
+const claimError = ref('')
+const claimInput = ref<HTMLInputElement | null>(null)
+const openClaim = async (session: PairingSession) => {
+  claiming.value = session
+  claimLocation.value = ''
+  claimError.value = ''
+  await nextTick()
+  claimInput.value?.focus()
+}
+const submitClaim = () => {
+  const loc = claimLocation.value.trim()
+  if (!loc) {
+    claimError.value = 'กรุณาระบุตำแหน่ง'
+    return
+  }
+  const session = claiming.value
+  claiming.value = null
+  if (session) claim(session, loc)
+}
+const markStale = () => {
+  const s = unclaimed[0]
   if (!s) return
-  fakes.push({ id: s.proposedId, location: 'อุปกรณ์ใหม่', level: 'off', online: true, pending: false, mac: s.mac })
+  s.lastSeenAt = new Date(Date.now() - 45_000).toISOString()
+  unclaimed.splice(0, 1, { ...s })
+  push()
+}
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const demoRunning = ref(false)
+/** The whole pairing story, hands-free: ESP announces, user opens Pairing, confirms, board drops in. */
+const playPairingDemo = async () => {
+  if (demoRunning.value) return
+  demoRunning.value = true
+  try {
+    setView('list')
+    await wait(900)
+    announce()
+    await wait(700)
+    setView('pairing')
+    await wait(2200)
+    const s = unclaimed[unclaimed.length - 1]!
+    await openClaim(s)
+    for (const ch of 'ห้องครัว') {
+      claimLocation.value += ch
+      await wait(120)
+    }
+    await wait(600)
+    submitClaim()
+  } finally {
+    demoRunning.value = false
+  }
+}
+
+const claim = (session = unclaimed[0], location = 'อุปกรณ์ใหม่') => {
+  if (!session) return
+  const i = unclaimed.indexOf(session)
+  if (i !== -1) unclaimed.splice(i, 1)
+  const s = session
+  fakes.push({ id: s.proposedId, location, level: 'off', online: true, pending: false, mac: s.mac })
   ui.view = 'list'
   ui.focus = fakes.length - 1
   push()
@@ -169,6 +227,11 @@ onMounted(async () => {
     toggleReduced,
     announce,
     claim,
+    openClaim,
+    submitClaim,
+    markStale,
+    playPairingDemo,
+    unclaimed,
     replayAssembly,
   }
 })
@@ -238,8 +301,9 @@ onUnmounted(() => {
       </div>
 
       <div class="lab__group">
+        <button type="button" class="lab__btn" :disabled="demoRunning" @click="playPairingDemo">เล่นเรื่อง Pairing ทั้งหมด</button>
         <button type="button" class="lab__btn" @click="announce">ESP ใหม่ประกาศตัว</button>
-        <button type="button" class="lab__btn" :disabled="unclaimed.length === 0" @click="claim">ยืนยันอุปกรณ์</button>
+        <button type="button" class="lab__btn" :disabled="unclaimed.length === 0" @click="markStale">ESP เงียบไป 45 วิ</button>
         <button type="button" class="lab__btn" @click="replayAssembly">เล่นฉากประกอบบอร์ด</button>
       </div>
 
@@ -264,6 +328,29 @@ onUnmounted(() => {
         <input v-model="focused().location" class="lab__input" maxlength="80" @input="push" />
       </label>
     </aside>
+
+    <section v-if="ui.view === 'pairing'" class="lab__pairing" aria-label="อุปกรณ์ที่รอยืนยัน">
+      <p v-if="unclaimed.length === 0" class="lab__empty">
+        ยังไม่มีบอร์ดใหม่ เปิดบอร์ดที่ยังไม่ได้ตั้งค่า แล้วรอสักครู่ (กด "ESP ใหม่ประกาศตัว")
+      </p>
+      <PairingCard v-for="s in unclaimed" :key="s.mac" :session="s" @claim="openClaim" />
+    </section>
+
+    <div v-if="claiming" class="lab__backdrop" @click.self="claiming = null" @keydown.esc="claiming = null">
+      <form class="lab__modal" role="dialog" aria-modal="true" aria-labelledby="lab-claim-title" @submit.prevent="submitClaim">
+        <h2 id="lab-claim-title" class="lab__modal-title">ยืนยันบอร์ด {{ claiming.proposedId }}</h2>
+        <p class="lab__hint">MAC {{ claiming.mac }}</p>
+        <label class="lab__field">
+          บอร์ดนี้อยู่ห้องไหน
+          <input ref="claimInput" v-model="claimLocation" class="lab__input" maxlength="80" placeholder="เช่น ห้องครัว" />
+        </label>
+        <p v-if="claimError" class="lab__error" role="alert">{{ claimError }}</p>
+        <div class="lab__group lab__group--end">
+          <button type="button" class="lab__btn" @click="claiming = null">ยกเลิก</button>
+          <button type="submit" class="lab__btn lab__btn--primary">ยืนยันอุปกรณ์</button>
+        </div>
+      </form>
+    </div>
   </div>
 </template>
 
@@ -361,7 +448,62 @@ onUnmounted(() => {
   border-radius: var(--radius-sm);
   padding: 0.4rem 0.6rem;
 }
+.lab__pairing {
+  position: absolute;
+  right: 1.25rem;
+  top: 1.25rem;
+  width: min(24rem, calc(100vw - 2.5rem));
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--surface-panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+}
+.lab__empty {
+  color: var(--c-fibreglass);
+  font-size: var(--fs-small);
+}
+.lab__backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(5 14 10 / 0.6);
+  z-index: 2;
+}
+.lab__modal {
+  width: min(24rem, calc(100vw - 2rem));
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  background: var(--surface-panel);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius-md);
+}
+.lab__modal-title {
+  font-size: var(--fs-1);
+  font-weight: 700;
+}
+.lab__error {
+  color: var(--c-danger);
+  font-size: var(--fs-small);
+}
+.lab__group--end {
+  justify-content: flex-end;
+}
+.lab__btn--primary {
+  border-color: var(--c-copper);
+  color: var(--c-filament);
+  font-weight: 700;
+}
 @media (max-width: 720px) {
+  .lab__pairing {
+    left: 0.75rem;
+    right: 0.75rem;
+    top: 0.75rem;
+    width: auto;
+  }
   .lab__panel {
     left: 0.75rem;
     right: 0.75rem;
