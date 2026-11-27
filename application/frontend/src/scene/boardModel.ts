@@ -47,6 +47,52 @@ export function loadBoardTemplate(base = import.meta.env.BASE_URL): Promise<Boar
   return templatePromise
 }
 
+/** A lamp cable that can show current running from the terminal to the bulb. */
+export interface CableParts {
+  mat: THREE.MeshStandardMaterial
+  /** 0 at the terminal, 1 at the bulb: where the head of the pulse is */
+  front: THREE.IUniform<number>
+  /** overall pulse brightness, 0 = no pulse */
+  glow: THREE.IUniform<number>
+}
+
+const SURGE_COLOR = 'vec3(1.0, 0.72, 0.38) * 3.5'
+
+/** Clone the cable material with a travelling emissive band along the tube (uv.x runs along it). */
+function surgeCable(base: THREE.MeshStandardMaterial): CableParts {
+  const mat = base.clone()
+  const front = { value: 0 }
+  const glow = { value: 0 }
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uFront = front
+    shader.uniforms.uGlow = glow
+    shader.vertexShader = shader.vertexShader.replace(
+      'void main() {',
+      `varying float vAlong;
+void main() {
+  vAlong = uv.x;`,
+    )
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        'void main() {',
+        `uniform float uFront;
+uniform float uGlow;
+varying float vAlong;
+void main() {`,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        float dAlong = uFront - vAlong;
+        // a sharp head with a tail behind it, like charge being pushed down the wire
+        float band = dAlong >= 0.0 ? exp(-dAlong * 24.0) : exp(dAlong * 140.0);
+        totalEmissiveRadiance += ${SURGE_COLOR} * band * uGlow;`,
+      )
+  }
+  mat.customProgramCacheKey = () => 'surge-cable'
+  return { mat, front, glow }
+}
+
 export interface BulbParts {
   group: THREE.Group
   glass: THREE.MeshStandardMaterial
@@ -73,6 +119,7 @@ export interface BoardParts {
   led: THREE.MeshStandardMaterial
   screen: THREE.Mesh
   bulbs: { out1: BulbParts; out2: BulbParts }
+  cables: { out1: CableParts; out2: CableParts }
 }
 
 const liftFor = (ref: string): number => {
@@ -320,7 +367,13 @@ export function buildBoard(t: BoardTemplate): BoardParts {
   // bulbs hang above and behind the back edge, fed from the J2 output terminal
   const brass = std('#8d7a4f', { metalness: 1, roughness: 0.4 })
   const cable = std('#2b2622', { roughness: 0.9 })
-  tintables.push({ mat: brass, base: brass.color.clone() }, { mat: cable, base: cable.color.clone() })
+  const cables = { out1: surgeCable(cable), out2: surgeCable(cable) }
+  tintables.push(
+    { mat: brass, base: brass.color.clone() },
+    { mat: cables.out1.mat, base: cable.color.clone() },
+    { mat: cables.out2.mat, base: cable.color.clone() },
+  )
+  cable.dispose()
   const j2 = t.layout.footprints.J2!
   const backZ = kicadToScene(0, t.layout.outline.y0 - 6, t.layout.outline).z
   const bulbPos = (xMm: number) => new THREE.Vector3(kicadToScene(xMm, 0, t.layout.outline).x, 48 * MM, backZ)
@@ -334,8 +387,8 @@ export function buildBoard(t: BoardTemplate): BoardParts {
   }
   root.add(bulbs.out1.group, bulbs.out2.group)
   root.add(
-    wire(pinTop(0), bulbs.out1.group.position.clone().add(new THREE.Vector3(0, 18.5 * MM, 0)), cable),
-    wire(pinTop(5.08), bulbs.out2.group.position.clone().add(new THREE.Vector3(0, 18.5 * MM, 0)), cable),
+    wire(pinTop(0), bulbs.out1.group.position.clone().add(new THREE.Vector3(0, 18.5 * MM, 0)), cables.out1.mat),
+    wire(pinTop(5.08), bulbs.out2.group.position.clone().add(new THREE.Vector3(0, 18.5 * MM, 0)), cables.out2.mat),
   )
 
   return {
@@ -350,5 +403,6 @@ export function buildBoard(t: BoardTemplate): BoardParts {
     led: node.led,
     screen: oled.screen,
     bulbs,
+    cables,
   }
 }

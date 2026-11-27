@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { buildBoard, DEAD_BOARD, type BoardParts, type BoardTemplate, type BulbParts } from './boardModel'
+import { IGNITE_MS, igniteLevel, SURGE_MS, surgeFront } from './surge'
 import { createOledTexture, drawOled, type OledTexture } from './oledTexture'
 import type { Stage } from './Stage'
 import { Tween } from './tween'
@@ -17,6 +18,7 @@ const SPRITE_ON = 0.6
 const BLINK_PERIOD_MS = 250 // 4 Hz
 const DROP_FROM = 0.06
 const DROP_MS = 900
+const LAMP_GAP_MS = 140
 
 const easeOutBounce = (t: number) => {
   const n = 7.5625
@@ -44,6 +46,8 @@ export class BoardInstance {
   private dim = new Tween(0, 500)
   private drop = new Tween(0, DROP_MS)
   private clickAt: Record<Out, number> = { out1: -1, out2: -1 }
+  /** when current started running up each cable (may be in the future), -1 = none */
+  private surgeAt: Record<Out, number> = { out1: -1, out2: -1 }
   private removeTicker: () => void
   private removeTierListener: () => void
 
@@ -77,6 +81,9 @@ export class BoardInstance {
       const on = v.bulbs[o]
       this.bulb[o].to(on ? 1 : 0, now)
       if (prev && prev.bulbs[o] !== on && !this.reducedMotion) this.clickAt[o] = now
+      // switched on: the current runs up the cable and the lamp strikes when it arrives
+      if (prev && !prev.bulbs[o] && on && !this.reducedMotion) this.surgeAt[o] = now
+      if (!on) this.surgeAt[o] = -1
     }
     this.dead.to(v.online ? 0 : 1, now)
     if (!prev || prev.oled.on !== v.oled.on || prev.oled.lines.join('\n') !== v.oled.lines.join('\n')) {
@@ -142,6 +149,19 @@ export class BoardInstance {
     this.stage.requestRender()
   }
 
+  /**
+   * Strike the lamps that are on, as if power just arrived, after `delayMs`. The lamps stay dark
+   * until then (the load intro calls this while the studio lights are still coming up).
+   */
+  ignite(delayMs: number): void {
+    if (this.reducedMotion || !this.visual) return
+    const at = performance.now() + delayMs
+    // the second lamp a beat behind the first, like two switches thrown in turn
+    if (this.visual.bulbs.out1) this.surgeAt.out1 = at
+    if (this.visual.bulbs.out2) this.surgeAt.out2 = at + LAMP_GAP_MS
+    this.stage.requestRender()
+  }
+
   /** Objects to hang the detail-view leader labels on. */
   get anchors() {
     return this.parts.anchors
@@ -171,8 +191,22 @@ export class BoardInstance {
     const click = new Map<THREE.Object3D, number>()
 
     for (const o of ['out1', 'out2'] as const) {
-      const level = this.bulb[o].sample(now) * (1 - 0.55 * this.dim.value)
+      let lamp = this.bulb[o].sample(now)
       busy ||= this.bulb[o].active
+      const cable = this.parts.cables[o]
+      if (this.surgeAt[o] >= 0) {
+        const t = now - this.surgeAt[o]
+        lamp = igniteLevel(t)
+        cable.front.value = surgeFront(t)
+        // the pulse fades out once it has delivered the power to the lamp
+        cable.glow.value = t < 0 ? 0 : t < SURGE_MS ? 1 : Math.max(0, 1 - (t - SURGE_MS) / (IGNITE_MS * 0.5))
+        busy = true
+        if (t >= SURGE_MS + IGNITE_MS) {
+          this.surgeAt[o] = -1
+          cable.glow.value = 0
+        }
+      } else cable.glow.value = 0
+      const level = lamp * (1 - 0.55 * this.dim.value)
       this.paintBulb(this.parts.bulbs[o], level)
 
       const relay = this.parts.relays[o]

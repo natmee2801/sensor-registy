@@ -4,6 +4,8 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js'
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
+import { LensGradeShader } from './lensGrade'
 import { Studio } from './studio'
 import { QualityGovernor, type Tier } from './quality'
 
@@ -11,6 +13,9 @@ export const SOLDERMASK = new THREE.Color('#0F2A20')
 
 /** A ticker runs every frame while it returns true; returning false lets the loop go idle. */
 export type Ticker = (nowMs: number) => boolean
+
+const HEMI = 0.35
+const RIM = 0.7
 
 /** How long a lost WebGL context gets to come back before the static image takes over. */
 const RESTORE_TIMEOUT_MS = 3000
@@ -28,6 +33,9 @@ export class Stage {
   private composer: EffectComposer | null = null
   private bloom: UnrealBloomPass | null = null
   private bokeh: BokehPass | null = null
+  private grade: ShaderPass | null = null
+  private hemi: THREE.HemisphereLight
+  private rim: THREE.DirectionalLight
   private dof = { focus: 0.35, strength: 1 }
   readonly studio: Studio
   /** the tier the renderer is currently configured for */
@@ -61,11 +69,12 @@ export class Stage {
 
     this.studio = new Studio(this.scene, this.renderer)
     // fill and a cool rim so a board with both lamps off still reads against the backdrop
-    this.scene.add(new THREE.HemisphereLight('#C9C2A0', '#0F2A20', 0.35))
+    this.hemi = new THREE.HemisphereLight('#C9C2A0', '#0F2A20', HEMI)
+    this.scene.add(this.hemi)
     // from behind and low, so it edges the parts without a specular streak on the floor
-    const rim = new THREE.DirectionalLight('#b9d3ff', 0.7)
-    rim.position.set(-0.2, 0.18, -0.7)
-    this.scene.add(rim)
+    this.rim = new THREE.DirectionalLight('#b9d3ff', RIM)
+    this.rim.position.set(-0.2, 0.18, -0.7)
+    this.scene.add(this.rim)
 
     this.applyTier(tier)
 
@@ -131,6 +140,17 @@ export class Stage {
     u.aperture!.value = 0.09 * strength
   }
 
+  /**
+   * Studio light level, 0 (black stage) to 1. Only the load intro moves it; the lamps on the
+   * boards are not studio lights and stay as they are.
+   */
+  setHouseLights(level: number): void {
+    this.hemi.intensity = HEMI * level
+    this.rim.intensity = RIM * level
+    this.studio.setLevel(level)
+    this.requestRender()
+  }
+
   dispose(): void {
     clearTimeout(this.restoreTimer)
     this.studio.dispose()
@@ -155,6 +175,7 @@ export class Stage {
     this.composer = null
     this.bloom = null
     this.bokeh = null
+    this.grade = null
     this.studio.setTier(t, this.renderer)
     if (t === 'high') {
       // MSAA on the composer's target: without it the post-processed image loses antialiasing
@@ -167,6 +188,9 @@ export class Stage {
       this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.5, 0.45, 0.95)
       composer.addPass(this.bloom)
       composer.addPass(new OutputPass())
+      // after the output transform: vignette, edge fringing and grain are display-space effects
+      this.grade = new ShaderPass(LensGradeShader)
+      composer.addPass(this.grade)
       this.composer = composer
     }
     this.resize()
@@ -178,6 +202,9 @@ export class Stage {
     this.renderer.setSize(w, h, false)
     this.composer?.setSize(w, h)
     this.bloom?.setSize(w, h)
+    const dpr = this.renderer.getPixelRatio()
+    this.grade?.uniforms.resolution!.value.set(w * dpr, h * dpr)
+    this.studio.setSize(w * dpr, h * dpr)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
     for (const cb of this.resizeListeners ?? []) cb(w, h)

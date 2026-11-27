@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import type { Tier } from './quality'
 
 /** Just under the PCB's lowest point (the board root sits at y = 0, its underside at -2.4 mm). */
@@ -9,6 +10,57 @@ const BACKDROP_CENTER = '#14302a'
 const BACKDROP_EDGE = '#050f0b'
 const FLOOR_RADIUS = 1.2
 export const FOG_COLOR = new THREE.Color('#081812')
+const KEY = 0.9
+const ENV = 0.1
+/** reflection target size relative to the canvas: it is blurred anyway */
+const REFLECT_SCALE = 0.5
+const REFLECT_STRENGTH = 0.32
+
+/**
+ * A glossy floor: the mirrored scene, softened and faded out with distance from the board,
+ * added on top of the lit floor (so the floor still catches the lamps and the shadows).
+ */
+const GlossShader = {
+  name: 'GlossFloor',
+  uniforms: {
+    color: { value: null },
+    tDiffuse: { value: null },
+    textureMatrix: { value: null },
+    texel: { value: new THREE.Vector2(1 / 512, 1 / 512) },
+    strength: { value: REFLECT_STRENGTH },
+  },
+  vertexShader: /* glsl */ `
+    uniform mat4 textureMatrix;
+    varying vec4 vProj;
+    varying vec2 vLocal;
+    void main() {
+      vProj = textureMatrix * vec4(position, 1.0);
+      vLocal = position.xy;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }`,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform vec2 texel;
+    uniform float strength;
+    varying vec4 vProj;
+    varying vec2 vLocal;
+    void main() {
+      vec2 uv = vProj.xy / vProj.w;
+      // 9-tap tent blur: a satin finish rather than a mirror
+      vec3 sum = vec3(0.0);
+      float wsum = 0.0;
+      for (int x = -1; x <= 1; x++) {
+        for (int y = -1; y <= 1; y++) {
+          float w = (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0);
+          sum += texture2D(tDiffuse, uv + vec2(float(x), float(y)) * texel * 2.5).rgb * w;
+          wsum += w;
+        }
+      }
+      // metres from the board at the origin: strong under it, gone by ~35 cm
+      float fade = 1.0 - smoothstep(0.04, 0.35, length(vLocal));
+      gl_FragColor = vec4(sum / wsum * strength * fade, 1.0);
+    }`,
+}
 
 /**
  * Product-shot surroundings: a soft environment for reflections, one warm key light from above
@@ -21,6 +73,7 @@ export class Studio {
   private env: THREE.Texture
   private backdrop: THREE.CanvasTexture
   private pool: THREE.CanvasTexture
+  private gloss: Reflector
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -38,7 +91,7 @@ export class Studio {
     })
     pmrem.dispose()
     scene.environment = this.env
-    scene.environmentIntensity = 0.1
+    scene.environmentIntensity = ENV
 
     this.backdrop = backdropTexture()
     scene.background = this.backdrop
@@ -57,7 +110,29 @@ export class Studio {
     scene.add(this.floor)
 
     // the focused board always sits at the origin (the rail moves the boards, not the light)
-    this.key = new THREE.SpotLight('#fff1dc', 0.9, 0, 0.3, 0.85, 0)
+    this.gloss = new Reflector(new THREE.CircleGeometry(FLOOR_RADIUS, 96), {
+      shader: GlossShader,
+      textureWidth: 512,
+      textureHeight: 512,
+      multisample: 0,
+    })
+    const gm = this.gloss.material as THREE.ShaderMaterial
+    gm.transparent = true
+    gm.blending = THREE.AdditiveBlending
+    gm.depthWrite = false
+    this.gloss.rotation.x = -Math.PI / 2
+    this.gloss.position.y = FLOOR_Y + 0.00005
+    this.gloss.name = 'studio-gloss'
+    this.gloss.visible = false
+    // the depth-of-field pass re-renders the scene with a depth override: skip the mirror there
+    const mirror = this.gloss.onBeforeRender
+    this.gloss.onBeforeRender = function (renderer, sc, ...rest) {
+      if (sc.overrideMaterial) return
+      mirror.call(this, renderer, sc, ...rest)
+    }
+    scene.add(this.gloss)
+
+    this.key = new THREE.SpotLight('#fff1dc', KEY, 0, 0.3, 0.85, 0)
     this.key.position.set(0.1, 0.62, 0.32)
     this.key.target.position.set(0, 0, -0.005)
     const sh = this.key.shadow
@@ -70,10 +145,27 @@ export class Studio {
     scene.add(this.key, this.key.target)
   }
 
+  /** Studio light level 0..1 (the load intro strikes the lights). */
+  setLevel(level: number): void {
+    this.key.intensity = KEY * level
+    this.scene.environmentIntensity = ENV * level
+    this.scene.backgroundIntensity = 0.2 + 0.8 * level
+  }
+
+  /** Canvas size in device pixels; the reflection renders at a fraction of it. */
+  setSize(w: number, h: number): void {
+    const rw = Math.max(64, Math.round(w * REFLECT_SCALE))
+    const rh = Math.max(64, Math.round(h * REFLECT_SCALE))
+    this.gloss.getRenderTarget().setSize(rw, rh)
+    ;(this.gloss.material as THREE.ShaderMaterial).uniforms.texel!.value.set(1 / rw, 1 / rh)
+  }
+
   setTier(t: Tier, renderer: THREE.WebGLRenderer): void {
     const shadows = t === 'high'
+    // the mirror costs a second scene render per frame: high tier only
+    this.gloss.visible = t === 'high'
     renderer.shadowMap.enabled = shadows
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.shadowMap.type = THREE.PCFShadowMap
     this.key.castShadow = shadows
     // materials compile their shadow variant lazily; force a recompile when the switch flips
     this.scene.traverse((o) => {
@@ -84,6 +176,8 @@ export class Studio {
   }
 
   dispose(): void {
+    this.gloss.dispose()
+    this.scene.remove(this.gloss)
     this.floor.geometry.dispose()
     ;(this.floor.material as THREE.Material).dispose()
     this.env.dispose()

@@ -11,6 +11,7 @@ import type { BoardVisual } from './types'
 import { sameView, type View } from './view'
 import { framingScale, REF_ASPECT, type Insets } from './framing'
 import { CameraRig } from './cameraRig'
+import { HOUSE_MS, houseLights } from './surge'
 
 /** The rail and pairing poses leave wide margins round the board, so they need less free width. */
 const LIST_REF_ASPECT = 0.8
@@ -23,6 +24,9 @@ const RAIL_MS = 700
 const CAMERA_MS = 1100
 const ASSEMBLY_MS = 1600
 const CROSSFADE_MS = 200
+/** lamps strike one after another once the studio lights have settled */
+const IGNITE_FIRST_MS = 1150
+const IGNITE_STAGGER_MS = 170
 /** Parallax travel as a fraction of the camera's distance to its target. */
 const PARALLAX = 0.06
 const PAIR_STALE_MS = 30_000
@@ -150,12 +154,29 @@ export class Director {
     return this.focusId
   }
 
-  /** Load intro: every part starts lifted and settles onto the board. */
+  /**
+   * Load intro: the studio lights strike, every part settles onto its board, then the lamps that
+   * are on light up one by one as power reaches them.
+   */
   playAssembly(): Promise<void> {
-    if (this.opts.reducedMotion) return Promise.resolve()
+    if (this.opts.reducedMotion) {
+      this.stage.setHouseLights(1)
+      return Promise.resolve()
+    }
+    const start = performance.now()
+    this.stage.setHouseLights(0)
+    const stop = this.stage.addTicker((now) => {
+      const t = now - start
+      this.stage.setHouseLights(houseLights(t))
+      if (t < HOUSE_MS) return true
+      stop()
+      return false
+    })
+    let i = 0
     for (const e of this.rail.values()) {
       e.board.setExplode(1.6, 0)
       e.board.setExplode(this.view.kind === 'detail' ? 1 : 0, ASSEMBLY_MS)
+      e.board.ignite(IGNITE_FIRST_MS + IGNITE_STAGGER_MS * i++)
     }
     return new Promise((r) => setTimeout(r, ASSEMBLY_MS))
   }
