@@ -1,5 +1,8 @@
-"""Base tray: shell, board standoffs/supports, mains barrier ribs, lid-screw columns, keyholes."""
+"""Base tray: shell, board standoffs/supports, mains barrier ribs, lid-screw columns, keyholes,
+connector/USB openings, vents, VC-02 pocket."""
 import math
+from dataclasses import dataclass
+from typing import Literal
 
 from build123d import Align, Box, Cylinder, Part, Pos, Solid
 
@@ -81,6 +84,75 @@ def _keyhole_cut(kx, ky) -> Part:
     return head_hole + slot + channel
 
 
+@dataclass
+class Opening:
+    name: str
+    wall: Literal["left", "right", "top", "bottom", "lid"]
+    u0: float          # along the wall: y for left/right walls, x for top/bottom walls and the lid
+    u1: float
+    z0: float          # height (lid openings: v = y)
+    z1: float
+    kind: Literal["plug", "usb", "vent", "mic"]
+
+
+def usb_axis(b: Board) -> tuple[float, float]:
+    """(x, z) of the NodeMCU micro-USB receptacle centre."""
+    u1 = b.parts["U1"]
+    return (u1.x + P.U1_ROW_DX / 2, P.PCB_T + P.U1_SOCKET_H + 1.6 + P.USB_RECEPTACLE[1] / 2)
+
+
+def vc02_pocket(b: Board) -> tuple[float, float, float, float]:
+    """Floor pocket for the VC-02-Kit, centred in the bay."""
+    x0, y0, x1, y1 = box_outline(b)
+    bx0 = b.w + P.material().clearance
+    w, d = P.VC02_SIZE[0] + 0.5, P.VC02_SIZE[1] + 0.5
+    cx, cy = (bx0 + x1) / 2, (y0 + y1) / 2
+    return (cx - w / 2, cy - d / 2, cx + w / 2, cy + d / 2)
+
+
+def openings(b: Board) -> dict[str, Opening]:
+    m = 0.5
+    ops = {}
+    for ref in ("J1", "J6"):                       # plugs enter from the left
+        c, h = b.parts[ref].crtyd, b.parts[ref].height
+        ops[ref] = Opening(ref, "left", c[1] - m, c[3] + m, P.PCB_T, P.PCB_T + h + m, "plug")
+    c, h = b.parts["J2"].crtyd, b.parts["J2"].height
+    ops["J2"] = Opening("J2", "top", c[0] - m, c[2] + m, P.PCB_T, P.PCB_T + h + m, "plug")
+    ux, uz = usb_axis(b)
+    w, h = P.USB_TUNNEL
+    ops["USB"] = Opening("USB", "bottom", ux - w / 2, ux + w / 2, uz - h / 2, uz + h / 2, "usb")
+    x0, y0, x1, y1 = box_outline(b)
+    zc = (floor_top() + P.LID_SEAT_Z) / 2
+    for i, yc in enumerate((y0 + 12, y0 + 22, y1 - 22, y1 - 12)):
+        ops[f"vent{i}"] = Opening(f"vent{i}", "right", yc - P.VENT_W / 2, yc + P.VENT_W / 2,
+                                  zc - P.VENT_L / 2, zc + P.VENT_L / 2, "vent")
+    return ops
+
+
+def _opening_cut(b: Board, o: Opening, extra: float = 0.0) -> Part:
+    x0, y0, x1, y1 = box_outline(b)
+    t = P.WALL + 0.2 + extra
+    if o.wall == "left":
+        return _box(x0 - t, o.u0, o.z0, x0 + 0.1, o.u1, o.z1)
+    if o.wall == "right":
+        return _box(x1 - 0.1, o.u0, o.z0, x1 + t, o.u1, o.z1)
+    if o.wall == "top":
+        return _box(o.u0, y1 - 0.1, o.z0, o.u1, y1 + t, o.z1)
+    return _box(o.u0, y0 - t, o.z0, o.u1, y0 + 0.1, o.z1)
+
+
+def _hood(b: Board, o: Opening, depth=3.0, rim=2.0) -> Part:
+    """Frame around a mains plug opening, sticking out of the wall (guards the plug body)."""
+    x0, y0, x1, y1 = box_outline(b)
+    if o.wall == "left":
+        xo = x0 - P.WALL
+        outer = _box(xo - depth, o.u0 - rim, o.z0 - rim, xo + 0.01, o.u1 + rim, o.z1 + rim)
+        return outer - _box(xo - depth - 1, o.u0, o.z0, xo + 1, o.u1, o.z1)
+    yo = y1 + P.WALL
+    outer = _box(o.u0 - rim, yo - 0.01, o.z0 - rim, o.u1 + rim, yo + depth, o.z1 + rim)
+    return outer - _box(o.u0, yo - 1, o.z0, o.u1, yo + depth + 1, o.z1)
+
+
 def make_base(b: Board, p=P) -> Part:
     cl = p.material().clearance
     x0, y0, x1, y1 = box_outline(b)
@@ -106,6 +178,16 @@ def make_base(b: Board, p=P) -> Part:
 
     for kx, ky in keyholes(b):
         shell -= _keyhole_cut(kx, ky)
+
+    ops = openings(b)
+    for name in ("J1", "J2"):
+        shell += _hood(b, ops[name])
+    for o in ops.values():
+        shell -= _opening_cut(b, o, extra=3.5)
+
+    px0, py0, px1, py1 = vc02_pocket(b)                      # rails around the VC-02 pocket
+    r = 1.2
+    shell += _box(px0 - r, py0 - r, ft - 0.01, px1 + r, py1 + r, ft + 3.0) - _box(px0, py0, ft - 1, px1, py1, ft + 4)
 
     return shell
 
