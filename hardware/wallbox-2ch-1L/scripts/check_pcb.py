@@ -59,4 +59,31 @@ for z in b.Zones():
                 fill.Collide(pcbnew.VECTOR2I(ant.GetX() + dx * pcbnew.FromMM(1), ant.GetY() + dy * pcbnew.FromMM(1)))
                 for dx in range(27) for dy in range(7)), f"GND pour under antenna on {b.GetLayerName(layer)}"
 
+# 4. micro-USB plug corridor: from the NodeMCU's USB end (footprint y1, see gen_lib.py) to the
+#    bottom board edge, 14 mm wide — no other part's courtyard may sit there (enclosure USB tunnel)
+u1 = b.FindFootprintByReference("U1").GetPosition()
+usb_x, usb_y = mm(u1.x) - OX + 11.43, mm(u1.y) - OY + 41.78
+edge = b.GetBoardEdgesBoundingBox()
+corr = (usb_x - 7.0, usb_y, usb_x + 7.0, mm(edge.GetBottom()) - OY)
+
+
+def crtyd_box(fp):
+    boxes = [g.GetBoundingBox() for g in fp.GraphicalItems() if g.GetLayer() in (pcbnew.F_CrtYd, pcbnew.B_CrtYd)]
+    if not boxes:
+        return None
+    return (min(mm(x.GetLeft()) for x in boxes) - OX, min(mm(x.GetTop()) for x in boxes) - OY,
+            max(mm(x.GetRight()) for x in boxes) - OX, max(mm(x.GetBottom()) for x in boxes) - OY)
+
+
+blocking = []
+for fp in b.GetFootprints():
+    ref = fp.GetReference()
+    r = crtyd_box(fp)
+    if ref == "U1" or r is None:
+        continue
+    if r[0] < corr[2] and r[2] > corr[0] and r[1] < corr[3] and r[3] > corr[1]:
+        blocking.append(ref)
+assert not blocking, f"USB corridor x {corr[0]:.1f}..{corr[2]:.1f}, y {corr[1]:.1f}..{corr[3]:.1f} blocked by {blocking}"
+print("USB corridor OK")
+
 print("pcb OK")

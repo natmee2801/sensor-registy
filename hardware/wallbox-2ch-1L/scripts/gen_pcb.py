@@ -44,7 +44,7 @@ PLACE = {
     "R1": (K1X + 14.3, 51.0, 180), "R2": (K2X + 14.3, 51.0, 180),
     "R3": (K1X - 0.7, 43.5, 270), "R4": (K2X - 0.7, 43.5, 270),
     "C1": (7.5, 32.2, 180), "R5": (92.15, 17.0, 0),
-    "J5": (94.69, 22.0, 0), "J4": (74.0, 51.5, 0),
+    "J5": (94.69, 22.0, 0), "J4": (86.0, 51.5, 0),  # J4 right of x 83 keeps the NodeMCU USB plug path clear (enclosure)
     "W1": (56.2, 45.6, 270),        # wire link: VIN hops over the two relay signal tracks
     "W2": (4.9, 49.3, 0),           # GND links between pour islands cut by the +5V drops
     "W3": (30.8, 45.5, 0),  # J5 = OLED module socket, face up
@@ -215,10 +215,13 @@ def main():
     r1in, r2in = P("R1", "1"), P("R2", "1")
     track(NN("RLY1_IN"), B, [u("17"), (60.5, u("17")[1]), (60.5, 48.0), (r1in[0], 48.0), r1in], SIG_W)
     track(NN("RLY2_IN"), B, [u("24"), (62.5, u("24")[1]), (62.5, 53.4), (r2in[0], 53.4), r2in], SIG_W)
-    # VC-02 lanes leave col2 to the RIGHT: VC_RX on the inner lane turns first
-    track(NN("VC_RX"), B, [u("25"), (82.3, u("25")[1]), (82.3, 45.0), (P("J4", "3")[0], 45.0), P("J4", "3")], SIG_W)
-    track(NN("VC_TX"), B, [u("23"), (83.5, u("23")[1]), (83.5, 46.6), (P("J4", "4")[0], 46.6), P("J4", "4")], SIG_W)
-    track(NN("GND"), B, [P("J4", "2"), (P("J4", "2")[0], u("29")[1]), u("29")], SIG_W)
+    # VC-02 lanes leave col2 to the RIGHT and turn right to J4 (under the OLED module). VC_TX starts
+    # higher (pin 23), so it takes the outer lane, turns first and lands on the rightmost pin: no crossing.
+    track(NN("VC_RX"), B, [u("25"), (82.3, u("25")[1]), (82.3, 46.6), (P("J4", "3")[0], 46.6), P("J4", "3")], SIG_W)
+    track(NN("VC_TX"), B, [u("23"), (83.5, u("23")[1]), (83.5, 45.0), (P("J4", "4")[0], 45.0), P("J4", "4")], SIG_W)
+    # J4 GND drops below the pins, runs right past J4.4 and climbs to the OLED GND pin (J5.1)
+    j4g, j5g = P("J4", "2"), P("J5", "1")
+    track(NN("GND"), B, [j4g, (j4g[0], 54.5), (96.0, 54.5), (96.0, 26.0), (j5g[0], 26.0), j5g], SIG_W)
     # OLED socket right of the NodeMCU, header below the SDA/SCL pins: SDA (upper pin) takes
     # the rightmost socket pin, so the two L-shaped routes never cross. SCL passes R5.2.
     for pin, dest in (("18", ("J5", "4")), ("19", ("J5", "3"))):
