@@ -60,7 +60,9 @@ VC02_MIC = (20.0, 15.0)              # MEASURE: mic centre from the kit's lower-
 
 # Enclosure
 WALL = 2.5
-FLOOR = 2.5
+FLOOR = 5.5                          # holds the keyhole: 1.5 lips + 3.0 head channel + 1.0 roof
+KEYHOLE_LIP = 1.5
+KEYHOLE_CHANNEL = 3.0
 STANDOFF_H = 7.0                     # PCB bottom above floor top
 LID_T = 2.5
 LID_GAP = 2.4                        # tallest part (relay) to lid underside
