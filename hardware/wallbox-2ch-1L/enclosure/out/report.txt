@@ -1,0 +1,14 @@
+wallbox-2ch-1L enclosure — material petg
+
+checks:
+  fit              ok    cavity 164.7 x 63.1, board 118.1 x 62.5 + 0.3
+  collision        warn  no intersections; min gap 0.80 mm
+  connectors       ok    plugs flush, USB corridor clear
+  mains_clearance  ok    min metal-mains 8.5 mm (need 6.0); floor top -7.0
+  finger_safe      ok    8 openings ok
+  overhang         warn  18 short overhang/bridge face(s)
+
+slicing (petg-0.2.ini):
+  base   8h 27m 51s, 88.88 g
+  lid    3h 46m 29s, 31.93 g
+  stand  7h 1m 38s, 89.65 g
