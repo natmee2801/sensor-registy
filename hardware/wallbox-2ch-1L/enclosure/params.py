@@ -52,7 +52,7 @@ USB_RECEPTACLE = (7.5, 2.8)          # micro-USB receptacle w x h on the module 
 LED_OFFSET = (11.43 + 5.0, -3.0)     # MEASURE: ESP-12 blue LED from U1 pin 1 (KiCad x right, y down)
 
 # OLED module (relative to J5 pin 1, KiCad orientation)
-OLED_ACTIVE = (-4.0, 5.5, 22.0, 11.0)  # MEASURE: x, y of active-area corner from J5 pin1, w, h
+OLED_ACTIVE = (-7.0, 9.0, 21.7, 10.9)  # MEASURE: active-area corner from J5 pin1 (KiCad x right, y down), w, h
 
 # VC-02-Kit (sits in the right-hand bay)
 VC02_SIZE = (40.0, 30.0, 12.0)       # MEASURE: w, d, h of the kit board incl. parts
