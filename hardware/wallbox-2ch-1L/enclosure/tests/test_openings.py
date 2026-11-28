@@ -85,3 +85,13 @@ def test_vc02_pocket_follows_size(b, monkeypatch):
     monkeypatch.setattr(P, "VC02_SIZE", (30.0, 20.0, 10.0))
     a0, b0, a1, b1 = vc02_pocket(b)
     assert a1 - a0 == pytest.approx(30.5)
+
+
+def test_plug_opening_admits_plug_body(b):
+    # C1: the opening is at least the plug body (MEASURE) + clearance, centred on the header
+    ops = openings(b)
+    for ref in ("J1", "J2"):
+        w, h = P.PLUG_BODY[ref]
+        o = ops[ref]
+        assert o.u1 - o.u0 >= w + 2 * P.PLUG_CLEAR - 1e-6
+        assert o.z1 - o.z0 >= h + 2 * P.PLUG_CLEAR - 1e-6

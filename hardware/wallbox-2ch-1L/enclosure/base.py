@@ -92,7 +92,7 @@ class Opening:
     u1: float
     z0: float          # height (lid openings: v = y)
     z1: float
-    kind: Literal["plug", "usb", "vent", "mic"]
+    kind: Literal["plug", "usb", "vent", "mic", "window", "light"]
 
 
 def usb_axis(b: Board) -> tuple[float, float]:
@@ -110,14 +110,29 @@ def vc02_pocket(b: Board) -> tuple[float, float, float, float]:
     return (cx - w / 2, cy - d / 2, cx + w / 2, cy + d / 2)
 
 
+def plug_body(b: Board, ref: str) -> tuple[float, float, float, float]:
+    """(u0, u1, z0, z1) of a mains plug body, centred on its header (u along the wall)."""
+    c, h = b.parts[ref].crtyd, b.parts[ref].height
+    uc = (c[1] + c[3]) / 2 if ref == "J1" else (c[0] + c[2]) / 2
+    zc = P.PCB_T + h / 2
+    w, ph = P.PLUG_BODY[ref]
+    return (uc - w / 2, uc + w / 2, zc - ph / 2, zc + ph / 2)
+
+
+def usb_plug_y(b: Board) -> float:
+    """y of the micro-USB receptacle mouth (module edge)."""
+    return b.parts["U1"].y - P.U1_USB_DY
+
+
 def openings(b: Board) -> dict[str, Opening]:
     m = 0.5
     ops = {}
-    for ref in ("J1", "J6"):                       # plugs enter from the left
-        c, h = b.parts[ref].crtyd, b.parts[ref].height
-        ops[ref] = Opening(ref, "left", c[1] - m, c[3] + m, P.PCB_T, P.PCB_T + h + m, "plug")
-    c, h = b.parts["J2"].crtyd, b.parts["J2"].height
-    ops["J2"] = Opening("J2", "top", c[0] - m, c[2] + m, P.PCB_T, P.PCB_T + h + m, "plug")
+    for ref, wall in (("J1", "left"), ("J2", "top")):   # mains plugs: the whole plug body passes
+        u0, u1, z0, z1 = plug_body(b, ref)
+        cl = P.PLUG_CLEAR
+        ops[ref] = Opening(ref, wall, u0 - cl, u1 + cl, z0 - cl, z1 + cl, "plug")
+    c, h = b.parts["J6"].crtyd, b.parts["J6"].height
+    ops["J6"] = Opening("J6", "left", c[1] - m, c[3] + m, P.PCB_T, P.PCB_T + h + m, "plug")
     ux, uz = usb_axis(b)
     w, h = P.USB_TUNNEL
     ops["USB"] = Opening("USB", "bottom", ux - w / 2, ux + w / 2, uz - h / 2, uz + h / 2, "usb")

@@ -49,3 +49,27 @@ def test_finger_safe_detected(b, step):
     assert not by_name(run_checks(b, step=step, extra_openings=[big]))["finger_safe"].ok
     big = Opening("hole", "right", 20.0, 33.0, 0.0, 13.0, "usb")
     assert not by_name(run_checks(b, step=step, extra_openings=[big]))["finger_safe"].ok
+
+
+def test_plug_body_blocked_detected(b, step, monkeypatch):
+    # C1: opening smaller than the plug body -> the plug cannot reach the header
+    monkeypatch.setattr(P, "PLUG_CLEAR", -1.0)
+    assert not by_name(run_checks(b, step=step))["connectors"].ok
+
+
+def test_usb_plug_blocked_detected(b, step, monkeypatch):
+    # I2: a fatter micro-USB overmold than the opening allows
+    monkeypatch.setattr(P, "USB_PLUG", (14.0, 8.0))
+    assert not by_name(run_checks(b, step=step))["connectors"].ok
+
+
+def test_lid_window_finger_checked(b, step, monkeypatch):
+    # I1: lid openings are part of finger_safe; a >= 12 mm window both ways fails
+    monkeypatch.setattr(P, "OLED_ACTIVE", (P.OLED_ACTIVE[0], P.OLED_ACTIVE[1], 21.7, 14.0))
+    assert not by_name(run_checks(b, step=step))["finger_safe"].ok
+
+
+def test_floor_below_joints_threshold(b, step, monkeypatch):
+    # I4: floor must be >= 4 mm below the solder joints (BELOW_PCB), not just 4 mm below the PCB
+    monkeypatch.setattr(P, "STANDOFF_H", 5.0)
+    assert not by_name(run_checks(b, step=step))["mains_clearance"].ok

@@ -34,8 +34,8 @@ PART_HEIGHT = {
     "J1": 8.6, "J2": 8.6,            # MSTBA/2EDG header
     "J6": 10.7,                      # barrel jack
     "J4": 13.0,                      # XH 7.0 + mated plug and cable bend
-    "U1": 13.5,                      # 8.5 socket + 1.6 module PCB + ESP-12 shield / USB
-    "J5": 11.6,                      # 8.5 header + 1.6 module PCB + glass
+    "U1": 13.5,                      # MEASURE: 8.5 socket + 1.6 module PCB + ESP-12 shield / USB
+    "J5": 11.6,                      # MEASURE: 8.5 header + 1.6 module PCB + glass
     "C1": 6.3, "Q1": 7.3, "Q2": 7.3,
     "D1": 3.2, "D2": 3.2,
     "R1": 2.5, "R2": 2.5, "R3": 2.5, "R4": 2.5, "R5": 2.5,
@@ -46,9 +46,10 @@ BELOW_PCB = 2.5                      # pins + solder joints under the PCB bottom
 
 # NodeMCU module (relative to U1 footprint origin = pin 1, KiCad orientation)
 U1_ROW_DX = 22.86
-U1_USB_DY = 41.78                    # USB end of the module from pin 1 (gen_lib.py y1)
-U1_SOCKET_H = 8.5                    # module PCB bottom above our PCB top
-USB_RECEPTACLE = (7.5, 2.8)          # micro-USB receptacle w x h on the module top
+U1_USB_DY = 41.78                    # MEASURE: USB end of the module from pin 1 (gen_lib.py y1)
+U1_SOCKET_H = 8.5                    # MEASURE: module PCB bottom above our PCB top (11 mm headers exist)
+USB_RECEPTACLE = (7.5, 2.8)          # MEASURE: micro-USB receptacle w x h on the module top
+USB_PLUG = (11.0, 8.0)               # MEASURE: micro-USB cable overmold w x h (must pass the opening)
 LED_OFFSET = (11.43 + 5.0, -3.0)     # MEASURE: ESP-12 blue LED from U1 pin 1 (KiCad x right, y down)
 
 # OLED module (relative to J5 pin 1, KiCad orientation)
@@ -78,3 +79,8 @@ VENT_W = 2.0
 VENT_L = 15.0
 USB_TUNNEL = (13.0, 10.0)            # w x h of the plug tunnel
 SPEAKER = False
+FINGER = 12.0                        # test-finger diameter: any opening must be narrower than this one way
+
+# Pluggable mains connectors (MSTB 2,5/x-ST-5,08 style plug on the J1/J2 headers)
+PLUG_BODY = {"J1": (12.2, 12.5), "J2": (17.3, 12.5)}  # MEASURE: plug body w x h (screw-clamp block)
+PLUG_CLEAR = 0.5                     # opening = plug body + this on every side

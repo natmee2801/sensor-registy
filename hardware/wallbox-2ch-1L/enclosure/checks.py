@@ -8,16 +8,15 @@ from pathlib import Path
 from build123d import GeomType, Part, Pos, Rot, Solid, import_step
 
 import params as P
-from base import (Opening, _box, _cyl, box_outline, fasteners, floor_top, make_base, openings,
-                  support_points, usb_axis, vc02_pocket)
+from base import (Opening, _box, _cyl, box_outline, fasteners, floor_top, make_base, openings, plug_body,
+                  support_points, usb_axis, usb_plug_y, vc02_pocket)
 from board import Board, outline_origin
-from lid import lid_print_orientation, make_lid
+from lid import lid_openings, lid_print_orientation, make_lid
 from stand import make_stand
 
 MAINS_MIN = 6.0          # metal <-> mains pad
 GAP_WARN = 1.0           # parts <-> enclosure, report below this
 FLUSH_MAX = 1.5          # header face behind the wall inner face
-FINGER = 12.0            # IEC test-finger diameter
 OVERHANG_NZ = -0.7       # faces steeper than ~45° below horizontal
 BRIDGE_MAX = 20.0        # flat downward face longer than this ...
 STRIP_MAX = 5.0          # ... and wider than this is an unsupported ceiling
@@ -98,32 +97,42 @@ def check_collision(b: Board, encl: Part, parts: list[Solid], body: Solid) -> Ch
     return CheckResult("collision", not hits, warn, detail)
 
 
-def check_connectors(b: Board, parts: list[Solid]) -> tuple[CheckResult, bool]:
+def check_connectors(b: Board, encl: Part, parts: list[Solid]) -> tuple[CheckResult, bool]:
+    """Mains plugs reach their headers through the wall; micro-USB plug reaches the NodeMCU."""
     x0, y0, x1, y1 = box_outline(b)
-    ops = openings(b)
     msgs, ok = [], True
-    for ref, wall in (("J1", "left"), ("J6", "left"), ("J2", "top")):
-        c, o = b.parts[ref].crtyd, ops[ref]
-        behind = c[0] - x0 if wall == "left" else y1 - c[3]
-        lo, hi = (c[1], c[3]) if wall == "left" else (c[0], c[2])
-        covered = o.u0 <= lo and o.u1 >= hi and o.z0 <= P.PCB_T and o.z1 >= P.PCB_T + b.parts[ref].height
-        if ref != "J6" and behind > FLUSH_MAX:
+    reach = 40.0
+    for ref, wall in (("J1", "left"), ("J2", "top")):
+        c = b.parts[ref].crtyd
+        u0, u1, z0, z1 = plug_body(b, ref)
+        if wall == "left":
+            behind = c[0] - x0
+            plug = _box(c[0] - reach, u0, z0, c[0], u1, z1)
+        else:
+            behind = y1 - c[3]
+            plug = _box(u0, c[3], z0, u1, c[3] + reach, z1)
+        if behind > FLUSH_MAX:
             ok = False
             msgs.append(f"{ref} face {behind:.1f} mm behind wall")
-        if not covered:
+        hit = (encl & plug).volume
+        if hit > 1e-3:
             ok = False
-            msgs.append(f"{ref} opening does not cover the header")
+            msgs.append(f"{ref} plug body blocked ({hit:.1f} mm3)")
     flush_ok = ok
-    # USB corridor: from the module's USB end out through the wall, nothing in the way
     ux, uz = usb_axis(b)
-    o = ops["USB"]
-    usb_y = b.parts["U1"].y - P.U1_USB_DY
-    corridor = _box(o.u0 + 1, y0 - P.WALL - 1, o.z0 + 1, o.u1 - 1, usb_y - 0.5, o.z1 - 1)
+    w, h = P.USB_PLUG
+    uy = usb_plug_y(b)
+    usb = _box(ux - w / 2, y0 - P.WALL - reach, uz - h / 2, ux + w / 2, uy, uz + h / 2)
+    hit = (encl & usb).volume
+    if hit > 1e-3:
+        ok = False
+        msgs.append(f"USB plug overmold blocked ({hit:.1f} mm3)")
+    corridor = _box(ux - w / 2, y0, uz - h / 2, ux + w / 2, uy - 0.5, uz + h / 2)
     blocked = [s for s in parts if (corridor & s).volume > 1e-3]
     if blocked:
         ok = False
         msgs.append(f"USB corridor blocked by {len(blocked)} part(s)")
-    return CheckResult("connectors", ok, False, "; ".join(msgs) or "plugs flush, USB corridor clear"), flush_ok
+    return CheckResult("connectors", ok, False, "; ".join(msgs) or "mains plugs reach headers, USB plug clear"), flush_ok
 
 
 def check_mains(b: Board, extra: list[Solid]) -> CheckResult:
@@ -131,7 +140,7 @@ def check_mains(b: Board, extra: list[Solid]) -> CheckResult:
              for p in b.pads if p.mains]
     metal = list(fasteners(b)) + list(extra)
     worst = min(m.distance_to(pad) for m in metal for pad in mains)
-    ft_ok = floor_top() <= -4.0
+    ft_ok = floor_top() <= -(P.BELOW_PCB + 4.0)          # >= 4 mm below the solder joints
     ok = worst >= MAINS_MIN and ft_ok
     return CheckResult("mains_clearance", ok, False,
                        f"min metal-mains {worst:.1f} mm (need {MAINS_MIN}); floor top {floor_top():.1f}")
@@ -143,10 +152,13 @@ def check_finger(ops: list[Opening], flush_ok: bool) -> CheckResult:
         w, h = o.u1 - o.u0, o.z1 - o.z0
         if o.kind == "vent":
             good = min(w, h) <= P.VENT_W + 1e-6
-        elif o.kind == "plug":
-            good = min(w, h) < FINGER or flush_ok
+        elif o.kind == "plug" and o.name in P.PLUG_BODY:
+            # sized to the plug body: when unplugged only the header face (its own shroud) is exposed
+            pw, ph = P.PLUG_BODY[o.name]
+            tight = w <= pw + 2 * P.PLUG_CLEAR + 0.01 and h <= ph + 2 * P.PLUG_CLEAR + 0.01
+            good = min(w, h) < P.FINGER or (flush_ok and tight)
         else:
-            good = min(w, h) < FINGER
+            good = min(w, h) < P.FINGER
         if not good:
             bad.append(f"{o.name} {w:.1f}x{h:.1f}")
     return CheckResult("finger_safe", not bad, False, "; ".join(bad) or f"{len(ops)} openings ok")
@@ -186,8 +198,8 @@ def run_checks(b: Board, step: Path | None = None, extra_fasteners=(), extra_ope
     base, lid, stand = make_base(b), make_lid(b), make_stand(b)
     encl = base + lid
     parts, body = _part_solids(b, step)
-    conn, flush_ok = check_connectors(b, parts)
-    ops = list(openings(b).values()) + list(extra_openings)
+    conn, flush_ok = check_connectors(b, encl, parts)
+    ops = list(openings(b).values()) + lid_openings(b) + list(extra_openings)
     return [
         check_fit(b),
         check_collision(b, encl, parts, body),

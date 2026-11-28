@@ -72,3 +72,13 @@ def test_speaker_flag(b, monkeypatch):
     monkeypatch.setattr(P, "SPEAKER", True)
     grilled = make_lid(b)
     assert grilled.volume < plain.volume - 1.0
+
+
+def test_vc02_held_down(b, lid):
+    # I3: posts from the lid stop the kit leaving its pocket when the box hangs on a wall
+    from base import floor_top
+    px0, py0, px1, py1 = vc02_pocket(b)
+    top = floor_top() + P.VC02_SIZE[2]
+    for x, y in ((px0 + 3, py0 + 3), (px1 - 3, py0 + 3), (px0 + 3, py1 - 3), (px1 - 3, py1 - 3)):
+        assert lid.is_inside(Vector(x, y, top + 1.0))
+        assert not lid.is_inside(Vector(x, y, top - 0.1))
