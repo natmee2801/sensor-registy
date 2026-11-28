@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import * as api from '@/services/api'
+import { api } from '@/services/client'
 import { ApiError } from '@/services/api'
 import {
   OUTPUT_IDS,

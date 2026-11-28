@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     vue(),
     vueDevTools(),
@@ -43,7 +43,8 @@ export default defineConfig({
         navigateFallback: '/offline.html',
       },
       devOptions: {
-        enabled: true,
+        // mock mode has no backend; a dev SW would cache/serve offline.html and mask the mock
+        enabled: mode !== 'mock',
       },
     }),
   ],
@@ -55,4 +56,4 @@ export default defineConfig({
   server: {
     host: true,
   },
-})
+}))
