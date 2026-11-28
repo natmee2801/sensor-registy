@@ -69,14 +69,23 @@ def _rect_pts(item):
     return [(float(st[1]), float(st[2])), (float(en[1]), float(en[2]))]
 
 
-def load_board(pcb_path: Path) -> Board:
-    root = parse(Path(pcb_path).read_text(encoding="utf-8"))
-
+def _edge_boxes(root):
     rects = [_rect_pts(r) for r in _find(root, "gr_rect") if _layer(r) == "Edge.Cuts"]
     if not rects:
         raise ValueError("no Edge.Cuts rectangles in PCB")
     boxes = [(min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])) for a, b in rects]
-    outline = max(boxes, key=lambda r: (r[2] - r[0]) * (r[3] - r[1]))
+    return boxes, max(boxes, key=lambda r: (r[2] - r[0]) * (r[3] - r[1]))
+
+
+def outline_origin(pcb_path: Path) -> tuple[float, float]:
+    """KiCad (x, y) of the frame origin: outline min x, outline max y."""
+    _, outline = _edge_boxes(parse(Path(pcb_path).read_text(encoding="utf-8")))
+    return outline[0], outline[3]
+
+
+def load_board(pcb_path: Path) -> Board:
+    root = parse(Path(pcb_path).read_text(encoding="utf-8"))
+    boxes, outline = _edge_boxes(root)
     ox, oy_max = outline[0], outline[3]
 
     def tf(kx, ky):
