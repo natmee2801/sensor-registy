@@ -40,6 +40,21 @@ pio device monitor                              # baud 115200
 
 Backend ใช้ `tsx` ตรงๆ ไม่มี build step — import path ใน backend/src/ ใช้ `.ts` extension เสมอ (เช่น `from './events.ts'`)
 
+### รันแบบปกติ vs mock mode
+
+| | ปกติ | Mock |
+|---|---|---|
+| คำสั่ง | `docker compose up -d` → `npm --prefix application/backend run dev` → `npm --prefix application/frontend run dev` | `npm --prefix application/frontend run dev:mock` อย่างเดียว |
+| URL | http://localhost:5173 | http://localhost:5175 |
+| ต้องมี | Mongo + Mosquitto + backend `:3000` (+ ESP ถ้าจะให้บอร์ด online) | ไม่ต้องมีอะไร |
+| ข้อมูล | จาก backend จริง | in-memory ใน `src/services/mockApi.ts` — reset ทุก reload |
+
+- ปกติต้องรันที่ port **5173** เท่านั้น — backend CORS อนุญาตแค่ `FRONTEND_URL` (ถ้า vite เด้งไป 5174 เพราะ port ชน → fetch โดน CORS block). ใช้ `npx vite --port 5173 --strictPort` ถ้าอยากให้ fail แทนเด้ง port
+- Mock = `vite --mode mock` → โหลด `.env.mock` (`VITE_MOCK=1`) → `services/client.ts` สลับ store ไปใช้ `mockApi.ts` แทน `api.ts`. build ปกติ tree-shake mock ออก
+- Mock เลียนแบบ backend: guard + error ภาษาไทย, device log, cmd_ack (~350ms), heartbeat 30s, auto schedule, off-timer, pair/hello ทุก 5s, claim → reboot → online, delete → wipe → announce ใหม่. Seed 5 บอร์ด (1 offline) + 1 ESP รอ pair
+- Console helper (mock เท่านั้น): `__mock.announce('AA:BB:CC:12:34:56')` จำลอง ESP ใหม่, `__mock.setOnline('light-0a0b0c', true)` สลับ online
+- Dev service worker ปิดใน mock mode. ถ้าโหมดปกติเปิดมาเจอหน้า "ต่อเซิร์ฟเวอร์ไม่ได้" ทั้งที่ backend รันอยู่ → SW เก่าค้าง: DevTools → Application → Service Workers → Unregister แล้ว reload
+
 ## Architecture
 
 > Mermaid version ของ flow ทั้งหมด render ได้ที่ [`docs/flows.md`](./docs/flows.md) — ASCII ในไฟล์นี้สำหรับ terminal/quick reference

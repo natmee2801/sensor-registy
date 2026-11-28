@@ -40,7 +40,17 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        navigateFallback: '/offline.html',
+        // navigateFallback is an app-shell route: it answers EVERY navigation with that file,
+        // so pointing it at offline.html showed the offline page on every reload. Go to the
+        // network for pages and fall back to the precached offline.html only when that fails.
+        navigateFallback: null,
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkOnly',
+            options: { precacheFallback: { fallbackURL: '/offline.html' } },
+          },
+        ],
       },
       devOptions: {
         // mock mode has no backend; a dev SW would cache/serve offline.html and mask the mock
